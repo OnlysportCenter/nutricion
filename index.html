@@ -168,6 +168,13 @@ main .wrap{padding-block:24px 64px;display:flex;flex-direction:column;gap:24px}
 .day.bloq small{display:flex;align-items:center;gap:3px}
 .meal.bloqueado{border-style:dashed;text-align:left}
 .meal.bloqueado h3{display:flex;align-items:center;gap:8px}
+.previa-wrap{position:relative}
+.previa-blur{filter:blur(7px);opacity:.7;pointer-events:none;user-select:none;-webkit-user-select:none;max-height:1100px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent)}
+.previa-lock{position:absolute;top:28px;left:10px;right:10px;z-index:2;box-shadow:0 18px 50px rgba(0,0,0,.18)}
+.previa-card{background:var(--surface);border:1.5px solid var(--accent);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.previa-card h3{display:flex;align-items:center;gap:8px;margin:0}
+.previa-card p{margin:0}
+.day.previa small{display:flex;align-items:center;gap:3px}
 .day.libre[aria-current="true"] small{color:var(--accent-ink)}
 .tabs{mask-image:linear-gradient(90deg,#000 85%,transparent);-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent)}
 @media (min-width:700px){.tabs{mask-image:none;-webkit-mask-image:none}}
@@ -1250,7 +1257,7 @@ async function init(){
   sb.from('config').select('id,data').then(({data})=>{ for(const r of (data||[])){ if(r.id==='centro') S.centro=r.data||{}; if(r.id==='push') S.pushKey=r.data?.publicKey; } scheduleRender(); });
   sb.auth.onAuthStateChange((ev, session)=>{
     if(ev==='PASSWORD_RECOVERY'){ S.status='auth'; S.auth='nueva'; render(); return; }
-    if(ev==='SIGNED_OUT'){ limpiarSubs(); Object.assign(S,{session:null, uid:null, cli:undefined, aprob:undefined, admin:false, clientes:[], aprobs:{}, tab:null, status:'auth', auth:'login'}); render(); return; }
+    if(ev==='SIGNED_OUT'){ limpiarSubs(); Object.assign(S,{session:null, uid:null, cli:undefined, aprob:undefined, admin:false, autoHecho:false, estrenando:false, socios:undefined, clientes:[], aprobs:{}, tab:null, status:'auth', auth:'login'}); render(); return; }
     if(session && session.user?.id!==S.uid && S.auth!=='nueva') arrancar(session);
   });
   const {data:{session}} = await sb.auth.getSession();
@@ -1260,7 +1267,7 @@ async function init(){
 
 async function arrancar(session){
   limpiarSubs();
-  S.session=session; S.uid=session.user.id; S.email=session.user.email; S.cli=undefined; S.aprob=undefined;
+  S.session=session; S.uid=session.user.id; S.email=session.user.email; S.cli=undefined; S.aprob=undefined; S.autoHecho=false; S.estrenando=false;
   const {data:adm} = await sb.rpc('is_admin'); S.admin=!!adm; S.owner=S.admin; S.writable=true; S.assets=S.admin;
   S.status='ready';
   // Ficha creada al confirmar el correo: se rellena con los datos del registro
@@ -1278,6 +1285,7 @@ async function arrancar(session){
   if(S.admin){
     subs.push(S.db.collection('clientes').onSnapshot(q=>{ S.clientes=q.docs.map(d=>({id:d.id, ...d.data()})); scheduleRender(); }));
     subs.push(S.db.collection('aprobaciones').onSnapshot(q=>{ S.aprobs=Object.fromEntries(q.docs.map(d=>[d.id,d.data()])); scheduleRender(); }));
+    cargarSocios();
     if(!S.pushKey) llamarFuncion({tipo:'init'}).then(r=>{ if(r.publicKey) S.pushKey=r.publicKey; });
   }
   const h=location.hash.replace('#',''); if(['menu','compra','dulces','progreso','perfil','panel','ajustes','web','asistente','faq'].includes(h)) S.tab=h;
@@ -1300,7 +1308,7 @@ function vAuth(){
     <p class="err" id="aErr"></p><div><button class="btn primary">Guardar contraseña</button></div></form>`;
   const tabsA=`<div class="filters" role="group" aria-label="Acceso"><button data-auth="login" aria-pressed="${modo==='login'}">Entrar</button><button data-auth="registro" aria-pressed="${modo==='registro'}">Crear cuenta</button></div>`;
   if(modo==='registro') return `${cab}<div class="stack"><span class="eyebrow">Alta de socio</span><h1>Tu menú semanal de comida sana, en el móvil</h1>
-    <p class="lead">Crea tu cuenta con tu correo y ${pruebaOn()?`pide en el centro tu <b>prueba gratuita de ${diasPrueba()} días</b>`:'contrata tu tarifa en el centro'}. En cuanto la activemos, rellenas un cuestionario corto y la app te propone tus menús con la lista de la compra.</p></div>${tabsA}
+    <p class="lead">Crea tu cuenta con tu correo y ${pruebaOn()?`pide en el centro tu <b>prueba gratuita de ${diasPrueba()} días</b>`:'contrata tu tarifa en el centro'}. Rellenas un cuestionario corto y tu menú queda preparado al momento. Si ya eres socio del centro y te registras con el correo que usas para reservar, la prueba se activa sola.</p></div>${tabsA}
     <form class="panel" id="fSignup" method="post" action="" novalidate>
       <div class="fgrid">
         <div class="field"><label for="rNombre">Nombre</label><input class="inp" id="rNombre" autocomplete="given-name"></div>
@@ -1495,7 +1503,7 @@ function bloqueTarifas(){
 function faqsDef(){ const d=diasPrueba(); return [
   ['¿Qué incluye la app?','Propuestas de menú semanales según tu objetivo, tus gustos y tus intolerancias, que la app genera automáticamente; la lista de la compra; recetas de dulces saludables; y el seguimiento de tu peso y tus medidas con gráficas. En cada revisión la app recalcula las cantidades según cómo vas.'],
   ['¿Es una dieta?','No. La app genera propuestas de menú orientativas de alimentación saludable para personas sanas. No es una dieta ni un tratamiento, y no sustituye a un dietista-nutricionista ni a tu médico. Si tienes una enfermedad, estás embarazada o en lactancia, o tienes o has tenido un trastorno de la conducta alimentaria, consulta con un profesional sanitario antes de seguir ningún menú.'],
-  ...(pruebaOn()?[['¿Cómo funciona la prueba gratuita?',`Te registras y el centro te activa la prueba. Durante ${d} días usas la app completa. Si quieres seguir, contratas una tarifa en el centro y conservas todo tu progreso. Si no, la app se cierra sola, sin cargos.`]]:[]),
+  ...(pruebaOn()?[['¿Cómo funciona la prueba gratuita?',`Te registras y haces el cuestionario. Si eres socio del centro y usas el mismo correo con el que reservas, la prueba se activa sola; si no, pídela en el centro. Durante ${d} días usas la app completa. Si quieres seguir, contratas una tarifa en el centro y conservas todo tu progreso. Si no, la app se cierra sola, sin cargos.`]]:[]),
   ['¿Cómo se paga?','En el centro, en efectivo o por Bizum, por adelantado. En cuanto lo registramos se activa tu plan, y antes de que caduque te avisamos.'],
   ['¿Me devolvéis el dinero si lo dejo?','No. Una vez pagada, la tarifa no se devuelve, aunque dejes de usar la app antes de que termine. Solo se devuelve si el centro no puede prestarte el servicio. Por eso, antes de pagar, pregúntanos lo que quieras.'],
   ['¿Cada cuánto me tengo que pesar y medir?','Cuando te toque la revisión. La app te avisa el día antes por correo y con una notificación. Te mides tú en casa en un par de minutos: el botón "i" te enseña dónde se toma cada medida.'],
@@ -1550,9 +1558,35 @@ function avisoFinPlan(){
 }
 
 function clienteActivo(){ return !!(consOk(S.cli) && acceso(miAprob()).ok); }
+// Vista previa: ha hecho el cuestionario pero el centro aún no le ha dado acceso (o se le acabó).
+// Ve el menú de hoy entero y el resto borroso, con la forma de activarlo.
+function enPrevia(){ return !!(S.cli && consOk(S.cli) && S.cli.perfil && S.cli.plan && !acceso(miAprob()).ok); }
+const PREVIA_BORROSA=['compra','progreso','dulces','fuera'];
+function textoPrevia(){ const a=acceso(miAprob());
+  if(a.k==='off') return {t:'Tu acceso está pausado', p:'Habla con el centro para reactivarlo. Tu menú y tu progreso siguen guardados.', b:'Ver más'};
+  if(a.k==='prueba_fin'||a.k==='caducado') return {t:'Tu menú te está esperando', p:'Renueva en el centro y vuelves a ver tu menú completo, la lista de la compra y tu progreso al momento.', b:'Renovar'};
+  return {t:'Tu menú ya está preparado', p:`${pruebaDisponible()?`Pide en el centro tu <b>prueba gratis de ${diasPrueba()} días</b> o contrata tu tarifa`:'Contrata tu tarifa en el centro'} y lo verás completo al momento: todos los días, la lista de la compra y tu progreso.`, b:'Cómo activarlo'}; }
+function tarjetaPrevia(){ const x=textoPrevia();
+  return `<div class="previa-card"><h3>${ICO_CANDADO.replace('width="14" height="14"','width="20" height="20"')}${x.t}</h3><p class="prep">${x.p}</p><div><button class="btn small primary" data-tab="inicio">${x.b}</button></div></div>`; }
+function bannerPrevia(){ const x=textoPrevia(); return `<div class="notice"><b>${x.t}</b><p>${x.p} Hoy lo puedes ver entero.</p><div><button class="btn small primary" data-tab="inicio">${x.b}</button></div></div>`; }
+function borroso(html){ return `<div class="previa-wrap"><div class="previa-blur" aria-hidden="true" inert>${html}</div><div class="previa-lock">${tarjetaPrevia()}</div></div>`; }
+// Al activarse, el menú hecho durante la vista previa empieza de nuevo desde hoy
+async function estrenarPlan(){
+  const f=hoy(), c=S.cli; let plan=c.plan;
+  if(plan.inicio!==f) plan=generarPlan({...c}, f, S.uid+f, miPeriodo());
+  if(await guardarCli({plan, planPrevio:false})){ S.dia=null; S.tab='menu'; }
+  S.estrenando=false;
+}
+// Socios del centro (su correo está en la lista de reservas): la prueba gratis se activa sola, una vez
+async function autoPrueba(){
+  S.autoHecho=true;
+  try{ const {data,error}=await sb.rpc('prueba_automatica'); if(error) return;
+    if(data?.ok){ refrescar('aprobaciones'); toast(`Eres socio del centro: tienes ${data.dias} días de prueba gratis`); } }catch{}
+}
 function tabsDisponibles(){
   const t=[];
   if(clienteActivo() && S.cli.perfil && S.cli.plan) t.push(['menu','Mi menú'],['compra','Lista de la compra'],...(asistenteVisible()?[['asistente','Asistente']]:[]),['progreso','Progreso'],['dulces','Dulces'],['fuera','Comer fuera'],['faq','Preguntas'],['perfil','Mis datos']);
+  else if(enPrevia()) t.push(['menu','Mi menú'],['inicio',acceso(miAprob()).k==='pend'?'Activar':'Renovar'],['compra','Lista de la compra'],['progreso','Progreso'],['dulces','Dulces'],['fuera','Comer fuera'],['faq','Preguntas'],['perfil','Mis datos']);
   else t.push(['inicio', S.admin && !S.cli ? 'Mi cuenta' : 'Inicio']);
   if(S.admin) t.push(['panel','Clientes'],['ajustes','Ajustes'],['web','Web']);
   return t;
@@ -1575,13 +1609,15 @@ function render(){
     return;
   }
   if(S.cli===undefined || S.aprob===undefined){ main.innerHTML='<div class="empty">Cargando tu plan…</div>'; return; }
+  if(S.cli && S.aprob===null && consOk(S.cli) && !S.autoHecho) autoPrueba();
+  if(clienteActivo() && S.cli.plan && S.cli.planPrevio && !S.estrenando){ S.estrenando=true; estrenarPlan(); }
   const list=tabsDisponibles();
   if(!S.tab || !list.some(([k])=>k===S.tab)) S.tab = (S.admin && !clienteActivo()) ? 'panel' : list[0][0];
   const pend = S.clientes.filter(c=>!aprobValida(S.aprobs[c.id],c) || c.renovacion).length;
   tabs.innerHTML = list.map(([k,l])=>`<button class="tab" data-tab="${k}" aria-current="${S.tab===k}">${l}${k==='panel'&&pend?`<span class="dot">${pend}</span>`:''}</button>`).join('');
   $('#who').textContent = S.cli ? (S.cli.nombre+' '+S.cli.apellidos) : (S.admin?'Administración del centro':'');
   const v = {inicio:vInicio, menu:vMenu, compra:vCompra, dulces:vDulces, fuera:vFuera, progreso:vProgreso, perfil:vPerfil, panel:vPanel, ajustes:vPanel, web:vWeb, asistente:vAsistente, faq:vFaq}[S.tab];
-  main.innerHTML = v();
+  main.innerHTML = (enPrevia() && PREVIA_BORROSA.includes(S.tab)) ? borroso(v()) : v();
   after();
 }
 
@@ -1589,8 +1625,8 @@ function render(){
 function vInicio(){
   if(!S.cli) return vRegistro();
   if(!consOk(S.cli)) return vConsentimiento();
-  if(!acceso(miAprob()).ok) return vPendiente();
   if(!S.cli.perfil) return vWizard();
+  if(!acceso(miAprob()).ok) return vPendiente();
   return '';
 }
 function vRegistro(){
@@ -1649,7 +1685,7 @@ function vConsentimiento(){
 function vPendiente(){
   const a=acceso(miAprob()), n=esc(S.cli.nombre);
   const T={
-    pend:['Cuenta creada','Esperando confirmación del centro',`Hola, ${n}. ${pruebaDisponible()?`Pide en el centro tu <b>prueba gratuita de ${diasPrueba()} días</b> o contrata tu tarifa.`:'Contrata tu tarifa en el centro.'} En cuanto lo activemos, esta página se abrirá sola y podrás hacer el cuestionario.`],
+    pend:['Activa tu menú','Tu menú ya está preparado',`Hola, ${n}. ${pruebaDisponible()?`Pide en el centro tu <b>prueba gratuita de ${diasPrueba()} días</b> o contrata tu tarifa.`:'Contrata tu tarifa en el centro.'} En cuanto lo activemos verás al momento tu menú completo, la lista de la compra y tu progreso.`],
     off:['Acceso pausado','Tu acceso está pausado','Habla con el centro para reactivarlo. Tus datos y tu progreso siguen guardados.'],
     prueba_fin:['Prueba terminada','Tu prueba gratuita ha terminado',`Esperamos que te haya gustado, ${n}. Para seguir con tu plan, contrata una tarifa en el centro. En cuanto lo registremos recuperas tu menú y todo tu progreso.`],
     caducado:['Plan terminado','Tu plan ha terminado',`Tu plan terminó el ${a.hasta?fmtFecha(a.hasta,{day:'numeric',month:'long'}):''}. Renuévalo en el centro y recuperas al momento tu menú y todo tu progreso.`]
@@ -1663,7 +1699,7 @@ function vPendiente(){
     <div><span class="eyebrow">Correo</span><p style="word-break:break-all">${esc(S.cli.email)}</p></div>
     <div><span class="eyebrow">Alta</span><p>${fmtFecha(S.cli.creado.slice(0,10))}</p></div>
   </div>${bloqueBorrarYo()}</div>
-  ${S.admin?`<div class="notice ok"><b>Eres administrador</b><p>Ve a la pestaña Clientes y ${pruebaOn()?'actívate la prueba o un plan':'regístrate un pago'} para probar el cuestionario.</p></div>`:''}`;
+  ${S.admin?`<div class="notice ok"><b>Eres administrador</b><p>Ve a la pestaña Clientes y ${pruebaOn()?'actívate la prueba o un plan':'regístrate un pago'} para ver la app completa.</p></div>`:''}`;
 }
 
 function mediaCampos(){
@@ -1792,8 +1828,8 @@ async function terminarWizard(){
   const mediciones=[{fecha:f, peso:n('peso'), cintura:n('cintura'), cadera:n('cadera'), pierna:n('pierna'), pecho:n('pecho')}];
   const tmp={...S.cli, perfil, mediciones, rechazadas:[]};
   const plan=generarPlan(tmp, f, S.uid+f, miPeriodo());
-  const ok=await guardarCli({perfil, mediciones, rechazadas:[], plan, revisiones:[]});
-  if(ok){ store.set('wiz_'+S.uid,null); S.wizard=null; S.wstep=0; S.tab='menu'; toast('Tu plan está listo'); }
+  const ok=await guardarCli({perfil, mediciones, rechazadas:[], plan, revisiones:[], planPrevio:!acceso(miAprob()).ok});
+  if(ok){ store.set('wiz_'+S.uid,null); S.wizard=null; S.wstep=0; S.tab='menu'; S.dia=null; toast('Tu plan está listo'); render(); }
 }
 
 /* ---- Menú ---- */
@@ -1802,9 +1838,9 @@ function vMenu(){
   const c=S.cli, plan=c.plan; if(S.dia===null) S.dia=indiceHoy(plan);
   if(S.nevera) return vNevera();
   const d=S.dia, tot=totalesDia(plan,d,c.perfil), hi=diffDays(plan.inicio,hoy());
-  const prox=proxRevision(plan), falta=diffDays(hoy(),prox);
-  const avisoRev = falta<=1 ? `<div class="notice"><b>${falta<0?'Tu revisión está pendiente':'Toca revisión'}</b><p>Pésate y mide tu cintura, cadera, pierna y pecho para ajustar tu siguiente menú.</p><div><button class="btn primary small" data-go="progreso">Registrar medidas</button></div></div>` : '';
-  const dias = plan.dias.map((_,i)=>{ const f=addDays(plan.inicio,i); const lib=diaLibre(plan,i,c.perfil); const bq=diaBloqueado(plan,i); return `<button class="day ${i===hi?'today':''} ${lib&&!bq?'libre':''} ${bq?'bloq':''}" data-dia="${i}" aria-current="${i===d}"${bq?' aria-label="Bloqueado durante la prueba"':''}><small>${bq?ICO_CANDADO+'PRUEBA':lib?'LIBRE':'SEM '+(Math.floor(i/7)+1)}</small>${fmtFecha(f,{weekday:'short',day:'numeric'})}</button>`; }).join('');
+  const prox=proxRevision(plan), falta=diffDays(hoy(),prox), previa=enPrevia(), hoyI=indiceHoy(plan);
+  const avisoRev = falta<=1 && !previa ? `<div class="notice"><b>${falta<0?'Tu revisión está pendiente':'Toca revisión'}</b><p>Pésate y mide tu cintura, cadera, pierna y pecho para ajustar tu siguiente menú.</p><div><button class="btn primary small" data-go="progreso">Registrar medidas</button></div></div>` : '';
+  const dias = plan.dias.map((_,i)=>{ const f=addDays(plan.inicio,i); const lib=diaLibre(plan,i,c.perfil); const bq=diaBloqueado(plan,i); const pv=previa && i!==hoyI; return `<button class="day ${i===hi?'today':''} ${lib&&!bq?'libre':''} ${bq?'bloq':''} ${pv?'previa':''}" data-dia="${i}" aria-current="${i===d}"${bq?' aria-label="Bloqueado durante la prueba"':''}><small>${bq?ICO_CANDADO+'PRUEBA':pv?ICO_CANDADO+(lib?'LIBRE':'SEM '+(Math.floor(i/7)+1)):lib?'LIBRE':'SEM '+(Math.floor(i/7)+1)}</small>${fmtFecha(f,{weekday:'short',day:'numeric'})}</button>`; }).join('');
   const lib=libreDe(c.perfil), libreHoy=diaLibre(plan,d,c.perfil); const FD=factoresDia(plan,d,c.perfil), objD=objetivoDia(plan,d,c.perfil);
   const bloq=diaBloqueado(plan,d);
   const meals = bloq ? tarjetaBloqueada(plan) : (libreHoy && lib.tipo==='dia') ? tarjetaLibre('dia') : tiposDe(c.perfil).map(t=>{
@@ -1828,7 +1864,8 @@ function vMenu(){
         ? `<span class="fijo-tag">Fijo todos los días</span><button class="btn small" data-swap="${t}">Cambiar por otro (todos los días)</button><button class="btn small ghost" data-desfijar="${t}">Quitar fijo</button>`
         : `<button class="btn small" data-swap="${t}">Otra opción</button><button class="btn small ghost" data-fijar="${t}">Fijar todos los días</button><button class="btn small ghost danger" data-nogusta="${t}">No me gusta este plato</button>`}</div></article>`;
   }).join('');
-  return `${avisoFinPlan()}${avisoRev}${bloqueMensajes(c)}
+  const pvD=previa && d!==hoyI;
+  return `${previa?bannerPrevia():''}${avisoFinPlan()}${avisoRev}${bloqueMensajes(c)}
   <div class="stack"><span class="eyebrow">Plan del ${fmtFecha(plan.inicio,{day:'numeric',month:'long'})} al ${fmtFecha(addDays(plan.inicio,diasPlan(plan)-1),{day:'numeric',month:'long'})} · ${OBJETIVOS[c.perfil.objetivo].n}</span>
   <h1>${fmtFecha(addDays(plan.inicio,d),{weekday:'long',day:'numeric',month:'long'})}</h1></div>
   <div class="days" role="tablist" aria-label="Días del plan">${dias}</div>
@@ -1838,8 +1875,8 @@ function vMenu(){
     <div><b>${tot.C} g</b><span>hidratos</span></div>
     <div><b>${tot.F} g</b><span>grasas</span></div>
   </div>${libreHoy?`<p class="fine">El objetivo de hoy descuenta tu ${lib.tipo==='cena'?'cena':'comida'} libre (${plan.kcal} kcal en un día normal).</p>`:''}`}
-  <div class="menu-atajos"><button class="btn small nevera-btn" data-nevera="1"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 10h14M8 6v1.5M8 13v3"/></svg>¿Qué hago con lo que tengo?</button><button class="btn small" data-tab="fuera">Hoy como fuera</button>${asistenteVisible()?`<button class="btn small" data-tab="asistente">Pregunta al asistente</button>`:''}</div>
-  <div class="meals">${bloq?'':panelDomingo(plan,d,c.perfil)}${meals}${tarjetaCreatina(c)}</div>
+  <div class="menu-atajos"><button class="btn small nevera-btn" data-nevera="1"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 10h14M8 6v1.5M8 13v3"/></svg>¿Qué hago con lo que tengo?</button><button class="btn small" data-tab="fuera">Hoy como fuera</button>${asistenteVisible()&&!previa?`<button class="btn small" data-tab="asistente">Pregunta al asistente</button>`:''}</div>
+  ${pvD?borroso(`<div class="meals">${meals}</div>`):`<div class="meals">${bloq?'':panelDomingo(plan,d,c.perfil)}${meals}${tarjetaCreatina(c)}</div>`}
   <p class="fine">Propuesta de menú orientativa, generada automáticamente con tus datos y pensada para personas sanas. No es una dieta ni sustituye a un dietista-nutricionista. Las cantidades son en crudo salvo legumbres de bote. Bebe agua a demanda; café e infusiones sin azúcar, libres. ${falta>1?`Próxima revisión: ${fmtFecha(prox,{weekday:'long',day:'numeric',month:'long'})}.`:''}</p>`;
 }
 const ANIMO = [
@@ -2407,6 +2444,13 @@ function filtrarListaCli(){
   const v=document.getElementById('cliVacio'); if(v) v.hidden = n>0 || !document.querySelector('.cli[data-q]');
   const k=document.getElementById('cliCuenta'); if(k) k.textContent = q ? `${n} ${n===1?'resultado':'resultados'}` : '';
 }
+async function cargarSocios(){
+  try{ const {data,error}=await sb.from('socios_lista').select('email'); if(error) throw error; S.socios=new Set((data||[]).map(r=>String(r.email).toLowerCase())); }
+  catch(e){ console.warn('socios_lista',e); S.socios=null; }
+  scheduleRender();
+}
+const esSocio=c=>!!(S.socios && c?.email && S.socios.has(String(c.email).toLowerCase()));
+function correosDe(txt){ return [...new Set((String(txt).match(/[A-Z0-9._%+'-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi)||[]).map(x=>x.toLowerCase()))]; }
 function vPanel(){
   const f=S.filtroP||'todos';
   const todos=[...S.clientes];
@@ -2424,7 +2468,7 @@ function vPanel(){
       resumen=`${OBJETIVOS[c.perfil.objetivo].n} · ${fmtN(u.peso)} kg${m.length>1?` (${u.peso-m[0].peso>0?'+':''}${fmtN(r1(u.peso-m[0].peso))} kg)`:''} · ${c.plan?.kcal||'—'} kcal/día${prox?` · revisión ${f<0?'<b style="color:var(--bad)">atrasada</b>':fmtFecha(prox,{day:'numeric',month:'short'})}`:''}`;
     }
     const pf=c.perfil;
-    const ficha=`<article class="client ficha-cli"><div class="head"><div class="stack" style="gap:2px;min-width:0"><h3>${esc(c.nombre)} ${esc(c.apellidos)}${c.id===S.uid?' <span class="d neu" style="display:inline">(tú)</span>':''}</h3><span class="meta">${esc(c.email)} · alta ${c.creado?fmtFecha(c.creado.slice(0,10),{day:'numeric',month:'short',year:'numeric'}):'—'}${c.privacidad?'':' · <b style="color:var(--saffron)">falta aceptar privacidad</b>'}${c.comunicaciones===false?' · no quiere mensajes de ánimo':''}</span></div><span class="pill ${est[0]}">${est[1]}</span></div>
+    const ficha=`<article class="client ficha-cli"><div class="head"><div class="stack" style="gap:2px;min-width:0"><h3>${esc(c.nombre)} ${esc(c.apellidos)}${c.id===S.uid?' <span class="d neu" style="display:inline">(tú)</span>':''}</h3><span class="meta">${esc(c.email)} · alta ${c.creado?fmtFecha(c.creado.slice(0,10),{day:'numeric',month:'short',year:'numeric'}):'—'}${c.privacidad?'':' · <b style="color:var(--saffron)">falta aceptar privacidad</b>'}${c.comunicaciones===false?' · no quiere mensajes de ánimo':''}${esSocio(c)?' · <b>socio del centro</b>':''}${ap?.auto?' · prueba activada sola':''}</span></div><span class="pill ${est[0]}">${est[1]}</span></div>
       <p class="meta">${resumen}</p>
       ${ultPago?`<p class="meta">Último pago: <b>${fmtEurC(+ultPago.importe)}</b> (${esc(nombreTarifa(ultPago.tipo))}) el ${fmtFecha(ultPago.fecha,{day:'numeric',month:'short'})} · cubre hasta el ${fmtFecha(ultPago.hasta,{day:'numeric',month:'short',year:'numeric'})} </p><div class="pago-acc"><button class="btn small ghost" data-justif="${c.id}|${ap.pagos.length-1}">Justificante</button><button class="btn small ghost" data-pagocambiar="${c.id}">Cambiar este pago</button><button class="btn small ghost danger" data-pagoborrar="${c.id}">Borrar este pago</button></div>${S.borrarPago===c.id?`<div class="confirm-pago"><b>¿Borrar el pago de ${fmtEurC(+ultPago.importe)} (${esc(nombreTarifa(ultPago.tipo))}) del ${fmtFecha(ultPago.fecha,{day:'numeric',month:'long'})}?</b><span class="prep">El socio vuelve a como estaba antes de ese pago.</span><div class="row"><button class="btn small primary" data-pagoborrarsi="${c.id}" style="background:var(--bad);border-color:var(--bad)">Sí, borrar</button><button class="btn small ghost" data-pagoborrarno>No</button></div></div>`:''}${ap.pagos.length>1?`<details class="acc" data-acc="pagos_${c.id}" ${accAbierto('pagos_'+c.id)}><summary><span class="sum"><span>Todos sus pagos</span><small>${ap.pagos.length}</small><i class="chev-acc" aria-hidden="true"></i></span></summary><div class="acc-body">${listaPagos(c.id, ap)}<p class="fine">Solo se puede cambiar o borrar el último pago.</p></div></details>`:''}`:''}
       <div class="row">
@@ -2531,6 +2575,15 @@ function vPanel(){
       <div class="field" id="tDiasBox" ${pruebaOn()?'':'hidden'}><label for="tDias">Días de prueba gratuita</label><div class="unit"><input class="inp num" id="tDias" inputmode="numeric" value="${diasPrueba()}"><span>días</span></div></div>
       <p class="err" id="tErr"></p><div><button class="btn small primary">Guardar tarifas</button></div>
     </form></div></details>
+  <details class="acc" data-acc="ajSocios" ${accAbierto('ajSocios')}><summary><span class="sum"><span>Socios del centro</span><small>${S.socios===null?'falta preparar Supabase':S.socios===undefined?'cargando…':`${S.socios.size} ${S.socios.size===1?'correo':'correos'} · prueba automática`}</small><i class="chev-acc" aria-hidden="true"></i></span></summary><div class="acc-body">
+    <p class="prep">Pega aquí los correos de tus socios, sacados del programa de reservas. Si alguien se registra en la app con uno de estos correos, su prueba gratis${pruebaOn()?` de ${diasPrueba()} días`:''} se activa sola, sin que tengas que hacer nada. Solo una vez por correo: si ya la usó, no se le vuelve a dar (tú sí puedes dársela desde su ficha). Los que no estén en la lista te salen en Pendientes, con el cuestionario ya hecho.</p>
+    ${!pruebaOn()?'<div class="notice"><b>La prueba gratis está desactivada</b><p>Mientras esté desactivada en Tarifas, no se activa sola para nadie.</p></div>':''}
+    ${S.socios===null?'<div class="notice"><b>Falta un paso en Supabase</b><p>Pega el archivo 4-socios-prueba-automatica.sql en Supabase → SQL Editor → Run, y vuelve a abrir esta página.</p></div>':''}
+    <div class="field"><label for="socLista">Correos de socios</label><textarea class="inp" id="socLista" rows="6" placeholder="Pega aquí la columna de correos (o la tabla entera: la app saca los correos sola)"></textarea><span class="hint" id="socCuenta">Puedes pegar una lista, una columna de Excel o la tabla entera.</span></div>
+    <p class="err" id="socErr"></p>
+    <div class="row"><button type="button" class="btn small primary" id="socAdd">Añadir a la lista</button><button type="button" class="btn small ghost" id="socRep">Sustituir la lista entera</button>${S.socios?.size?`<button type="button" class="btn small ghost" id="socVer">${S.socVer?'Ocultar':'Ver'} la lista</button>`:''}</div>
+    ${S.socVer&&S.socios?.size?`<p class="fine" style="word-break:break-all">${[...S.socios].sort().map(esc).join(' · ')}</p>`:''}
+  </div></details>
   <details class="acc" data-acc="ajOferta" ${accAbierto('ajOferta')}><summary><span class="sum"><span>Oferta de lanzamiento</span><small>${oferta().activa?(ofertaQuedan()?`activa · quedan ${ofertaQuedan()}`:'agotada'):'desactivada'}</small><i class="chev-acc" aria-hidden="true"></i></span></summary><div class="acc-body">
     <p class="prep">Sale destacada a los socios nuevos al registrarse y en las tarifas, con las plazas que quedan. Cada vez que registras un pago de la oferta se descuenta una plaza (y se devuelve si deshaces ese pago). Al agotarse, desaparece sola.</p>
     <div class="oferta-card">${ofertaHtml()}</div>
@@ -2869,6 +2922,17 @@ document.addEventListener('click', async e=>{
   if(t.dataset.dia!==undefined){ S.dia=+t.dataset.dia; render(); return; }
   if(t.id==='irPrecios'){ S.accOpen.ajPrecios=true; S.tab='ajustes'; render(); document.querySelector('[data-acc="ajPrecios"]')?.scrollIntoView({behavior:'smooth'}); return; }
   if(t.id==='preciosOk'){ t.disabled=true; await guardarCentro({preciosFecha:hoy()},'Precios marcados como revisados'); return; }
+  if(t.id==='socVer'){ S.socVer=!S.socVer; render(); return; }
+  if(t.id==='socAdd' || t.id==='socRep'){
+    const L=correosDe($('#socLista').value), err=$('#socErr'); err.textContent='';
+    if(!L.length){ err.textContent='No encuentro ningún correo en lo que has pegado.'; return; }
+    const rep=t.id==='socRep';
+    if(rep && S.socRepOk!==L.length){ S.socRepOk=L.length; err.textContent=`Se borrará la lista actual (${S.socios?.size||0}) y quedará${L.length===1?' solo este correo':`n estos ${L.length} correos`}. Pulsa otra vez para confirmar.`; return; }
+    S.socRepOk=null; t.disabled=true;
+    try{ const {data,error}=await sb.rpc('guardar_socios',{correos:L, reemplazar:rep}); if(error) throw error;
+      toast(`Lista guardada: ${data} ${data===1?'socio':'socios'}`); await cargarSocios(); }
+    catch(e){ err.textContent='No se ha podido guardar. ¿Has pegado ya en Supabase el archivo 4-socios-prueba-automatica.sql?'; }
+    t.disabled=false; return; }
   if(t.dataset.prueba){ t.disabled=true; await setAprob(t.dataset.prueba,{activo:true, tipo:'prueba', desde:hoy(), hasta:addDays(hoy(),diasPrueba()-1), pruebaUsada:true, pruebaDesde:hoy()},`Prueba activada hasta el ${fmtFecha(addDays(hoy(),diasPrueba()-1),{day:'numeric',month:'long'})}`); return; }
   if(t.dataset.pagoabrir){ S.pago = S.pago===t.dataset.pagoabrir && !S.pagoCambio ? null : t.dataset.pagoabrir; S.pagoCambio=false; S.borrarPago=null; render(); return; }
   if(t.dataset.pagar){ t.disabled=true; const [id,tipo]=t.dataset.pagar.split('|'); await registrarPago(id,tipo,!!S.pagoCambio); return; }
@@ -2946,6 +3010,7 @@ document.addEventListener('change', e=>{
   else if(el.dataset.w && el.type==='radio'){ S.wizard[el.dataset.w]=el.value; if(el.dataset.w==='libreDia'){ if(!S.editPerfil) store.set('wiz_'+S.uid,S.wizard); render(); return; } }
   if(!S.editPerfil) store.set('wiz_'+S.uid, S.wizard);
 });
+document.addEventListener('input', e=>{ if(e.target.id==='socLista'){ const n=correosDe(e.target.value).length; S.socRepOk=null; const h=$('#socCuenta'); if(h) h.textContent = n ? `${n} ${n===1?'correo encontrado':'correos encontrados'}` : 'Puedes pegar una lista, una columna de Excel o la tabla entera.'; } });
 document.addEventListener('input', e=>{ if(e.target.id==='buscarCli'){ S.buscar=e.target.value; filtrarListaCli(); } });
 document.addEventListener('keydown', e=>{ if(e.target.id==='buscarCli' && e.key==='Enter'){ const el=[...document.querySelectorAll('.cli[data-q]')].find(x=>!x.hidden); if(el){ S.abierto=el.dataset.cli; S.scrollCli=true; render(); } } });
 document.addEventListener('input', e=>{
