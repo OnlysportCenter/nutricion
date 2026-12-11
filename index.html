@@ -495,6 +495,187 @@ details[open] summary{margin-bottom:10px}
 .fine{font-size:.8rem;color:var(--muted);max-width:70ch}
 @media (max-width:520px){h1{font-size:1.55rem}.macros{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:16px}}
 @media (prefers-reduced-motion:no-preference){.meal,.client{transition:border-color .15s}}
+/* ===================== REDISEÑO 2027 =====================
+   Marca Onlysport: negro + naranja (#F2AA3C, el de la web). Botones grandes, barra inferior,
+   progreso visible en el alta y el cuestionario. Va después del estilo base y lo sobrescribe. */
+:root{
+  --brand:#F2AA3C; --brand-ink:#121212; --brand-soft:#FDF1DC; --brand-strong:#B86F05;
+  --bg:#F4F3EF; --sunk:#ECEAE4;
+  --r-card:20px; --r-ctl:14px;
+  --shadow:0 1px 2px rgba(18,18,18,.05),0 6px 20px rgba(18,18,18,.06);
+  --shadow-up:0 -6px 24px rgba(18,18,18,.08);
+  --bnav-h:64px; --hb:#121212; --hi:#F4F3EF;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --brand-soft:#33250D; --brand-strong:#F2AA3C; --bg:#0C0C0C; --sunk:#141414;
+  --shadow:0 1px 2px rgba(0,0,0,.4); --shadow-up:0 -1px 0 var(--line); --hb:#1C1C1A;
+}}
+:root[data-theme="dark"]{ --brand-soft:#33250D; --brand-strong:#F2AA3C; --bg:#0C0C0C; --sunk:#141414; --shadow:0 1px 2px rgba(0,0,0,.4); --shadow-up:0 -1px 0 var(--line); --hb:#1C1C1A; }
+
+/* Cabecera compacta: las secciones pasan a la barra inferior */
+.top{border-bottom:0;box-shadow:0 1px 0 var(--line)}
+.top .wrap{padding-block:10px}
+.top .tabs{display:none}
+.mark{border-radius:11px}
+main .wrap{padding-block:18px calc(var(--bnav-h) + 40px + env(safe-area-inset-bottom,0px));gap:20px}
+body.sin-bnav main .wrap{padding-bottom:48px}
+
+/* Barra de navegación inferior */
+.bnav{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--surface);box-shadow:var(--shadow-up);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.bnav .in{max-width:620px;margin:0 auto;display:flex;height:var(--bnav-h)}
+.bnav button{flex:1;min-width:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--muted);font-size:.7rem;font-weight:600;cursor:pointer;position:relative;padding:6px 2px}
+.bnav button svg{width:24px;height:24px}
+.bnav button span.lbl{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bnav button .ico{display:grid;place-items:center;width:52px;height:30px;border-radius:999px;transition:background .15s}
+.bnav button[aria-current="true"]{color:var(--ink)}
+.bnav button[aria-current="true"] .ico{background:var(--brand);color:var(--brand-ink)}
+.bnav button .dot{position:absolute;top:6px;left:calc(50% + 8px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:.66rem;display:grid;place-items:center}
+.bnav button.nudge .ico::after{content:"";position:absolute;top:8px;left:calc(50% + 12px);width:9px;height:9px;border-radius:50%;background:var(--bad);box-shadow:0 0 0 2px var(--surface)}
+.sheet-bg{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;animation:fade .15s}
+.sheet{background:var(--surface);width:100%;max-width:620px;border-radius:24px 24px 0 0;padding:10px 16px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px;animation:subir .2s ease-out}
+.sheet::before{content:"";width:40px;height:5px;border-radius:3px;background:var(--line);align-self:center;margin-bottom:8px}
+.sheet .sh-item{display:flex;align-items:center;gap:14px;width:100%;padding:12px;border:0;border-radius:14px;background:none;font-weight:600;font-size:1rem;color:var(--ink);cursor:pointer;text-align:left}
+.sheet .sh-item:hover,.sheet .sh-item[aria-current="true"]{background:var(--sunk)}
+.sheet .sh-item .ico{width:40px;height:40px;border-radius:12px;background:var(--brand-soft);color:var(--brand-strong);display:grid;place-items:center;flex:0 0 auto}
+.sheet .sh-item svg{width:22px;height:22px}
+@keyframes subir{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.sheet,.sheet-bg{animation:none}}
+.toast{bottom:calc(var(--bnav-h) + 16px + env(safe-area-inset-bottom,0px));border-radius:14px;padding:12px 18px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+body.sin-bnav .toast{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+
+/* Botones: grandes y claros */
+.btn{min-height:44px;padding:10px 18px;border-radius:var(--r-ctl);display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .08s,filter .15s,border-color .15s}
+.btn:active{transform:scale(.98)}
+.btn.small{min-height:38px;padding:8px 14px;border-radius:12px}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:700}
+.btn.primary:hover{filter:brightness(1.05)}
+.btn.big,form.panel>div>.btn.primary:only-child,.cta-row .btn.primary{min-height:54px;font-size:1.05rem;border-radius:16px;width:100%}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+
+/* Tarjetas y avisos */
+.panel,.meal,.acc,.mini,.gauge,.chart,.kpi,.budget div,.hero,.client,.cli-list,.tblwrap{border-radius:var(--r-card);box-shadow:var(--shadow);border-color:transparent}
+:root[data-theme="dark"] .panel,:root[data-theme="dark"] .meal{border-color:var(--line)}
+.notice{border-radius:var(--r-card);padding:16px 18px;border-left:5px solid var(--brand);background:var(--brand-soft)}
+.cheer{border-radius:var(--r-card);background:var(--surface);box-shadow:var(--shadow)}
+.cheer svg{stroke:var(--brand-strong)}
+.inp{border-radius:12px;min-height:48px;background:var(--surface);border:1.5px solid var(--line)}
+.inp:focus{border-color:var(--brand);box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 25%,transparent)}
+.choice label{border-radius:16px;padding:14px 16px;border-width:1.5px;min-height:56px;justify-content:center}
+.choice input:checked + label{border-color:var(--brand);background:var(--brand-soft);box-shadow:inset 0 0 0 1px var(--brand)}
+.chip label{padding:9px 14px;border-width:1.5px}
+.chip.pos input:checked + label{background:var(--brand-soft);border-color:var(--brand)}
+.filters button{min-height:40px}
+.filters button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.eyebrow{font-family:var(--f-body);font-weight:700;letter-spacing:.1em;font-size:.7rem}
+
+/* Acceso: cabecera con el logo sobre negro */
+.hero-logo{background:var(--hb);color:var(--hi);border-radius:24px;padding:22px 16px 18px;position:relative;overflow:hidden}
+.hero-logo::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--brand)}
+.hero-logo svg{height:118px}
+.hero-logo img{max-height:118px;border-radius:12px}
+.auth-seg{display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:16px;background:var(--sunk);gap:4px}
+.auth-seg button{min-height:46px;border:0;border-radius:12px;background:none;font-weight:700;color:var(--muted);cursor:pointer;font-size:.95rem}
+.auth-seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.consent{padding:12px 14px;border-radius:14px;background:var(--sunk);border:1.5px solid transparent;transition:border-color .15s,background .15s}
+.consent:has(input:checked){border-color:var(--brand);background:var(--brand-soft)}
+.consent input{width:22px;height:22px;margin-top:1px;accent-color:var(--brand-strong)}
+
+/* Alta en 3 pasos: siempre se ve cuánto falta para tener el menú */
+.alta{background:var(--surface);border-radius:var(--r-card);box-shadow:var(--shadow);padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.alta-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.alta-top b{font-family:var(--f-display);font-size:1.05rem;line-height:1.25}
+.alta-top span{font-weight:700;font-size:.82rem;color:var(--muted);white-space:nowrap}
+.alta ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;counter-reset:p}
+.alta li{display:flex;flex-direction:column;gap:6px;font-size:.74rem;font-weight:600;color:var(--muted);counter-increment:p}
+.alta li::before{content:"";height:6px;border-radius:3px;background:var(--sunk)}
+.alta li.hecho::before{background:var(--ink)}
+.alta li.ahora::before{background:linear-gradient(90deg,var(--brand) 50%,var(--sunk) 50%)}
+.alta li.hecho{color:var(--ink)}
+.alta li.ahora{color:var(--ink);font-weight:800}
+.alta li .ok{color:var(--good)}
+
+/* Cuestionario */
+.wiz-head{display:flex;flex-direction:column;gap:10px}
+.wiz-bar{height:10px;border-radius:5px;background:var(--sunk);overflow:hidden}
+.wiz-bar i{display:block;height:100%;border-radius:5px;background:var(--brand);transition:width .3s}
+.wiz-meta{display:flex;justify-content:space-between;font-weight:700;font-size:.85rem}
+.wiz-meta span:last-child{color:var(--muted)}
+.wiz-steps{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.wiz-steps::-webkit-scrollbar{display:none}
+.wiz-steps span{flex:0 0 auto;padding:5px 11px;border-radius:999px;font-size:.78rem;font-weight:700;background:var(--sunk);color:var(--muted)}
+.wiz-steps span.hecho{background:var(--ink);color:var(--bg)}
+.wiz-steps span.ahora{background:var(--brand);color:var(--brand-ink)}
+.wiz-actions{position:sticky;bottom:0;display:flex;gap:10px;padding:12px 0 calc(8px + env(safe-area-inset-bottom,0px));margin-top:4px;background:linear-gradient(transparent,var(--surface) 18px)}
+.wiz-actions .btn{min-height:54px;font-size:1.05rem;border-radius:16px}
+.wiz-actions .btn.primary{flex:1}
+.wiz-actions .btn.ghost{flex:0 0 auto;background:var(--sunk);border-color:transparent}
+.retomar{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--good-soft);color:var(--ink);font-size:.9rem;font-weight:600}
+.retomar svg{flex:0 0 auto;color:var(--good)}
+
+/* Pendiente de activar: lista de lo hecho y lo que falta */
+.checklist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.checklist li{display:flex;gap:12px;align-items:center;font-weight:600}
+.checklist li i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:0 0 auto;background:var(--good);color:#fff;font-style:normal}
+.checklist li.falta i{background:var(--brand);color:var(--brand-ink)}
+.checklist li.falta{font-weight:800}
+.checklist small{display:block;font-weight:500;color:var(--muted);font-size:.82rem}
+
+/* Menú del día */
+.dia-hero{background:var(--hb);color:var(--hi);border-radius:24px;padding:18px;display:flex;flex-direction:column;gap:14px;position:relative;overflow:hidden}
+.dia-hero .eyebrow{color:color-mix(in srgb,var(--hi) 65%,transparent)}
+.dia-hero h1{color:var(--hi);font-size:1.6rem}
+.dia-hero h1::first-letter{text-transform:uppercase}
+.dia-hero .macros{background:transparent;border:0;gap:10px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.dia-hero .macros>div{background:color-mix(in srgb,var(--hi) 9%,transparent);border-radius:14px;padding:10px}
+.dia-hero .macros b{color:var(--hi);font-size:1.05rem}
+.dia-hero .macros span{color:color-mix(in srgb,var(--hi) 65%,transparent);font-size:.7rem;line-height:1.25}
+.dia-hero .macros .bar{background:color-mix(in srgb,var(--hi) 18%,transparent)}
+.dia-hero .bar i{background:var(--brand)}
+.dia-hero .macros>div:nth-child(-n+2){grid-column:span 2}
+.days{gap:8px;padding:2px 0 8px;scroll-snap-type:x proximity;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.day{border-radius:16px;padding:8px 12px;min-width:62px;text-align:center;border:1.5px solid var(--line);scroll-snap-align:center;font-weight:600}
+.day small{display:block;font-family:var(--f-body);font-weight:700}
+.day[aria-current="true"]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.day[aria-current="true"] small{color:var(--brand-ink)}
+.day.today:not([aria-current="true"]){border-color:var(--ink)}
+.meal{padding:18px;gap:12px}
+.mtype{font-family:var(--f-body);font-weight:800;letter-spacing:.08em;color:var(--ink)}
+.micon{width:36px;height:36px;border-radius:12px;background:var(--brand-soft)}
+.micon svg{width:20px;height:20px;color:var(--brand-strong)}
+.meal h3{font-size:1.15rem}
+.mkcal{font-family:var(--f-body);font-weight:700;background:var(--sunk);padding:3px 10px;border-radius:999px;color:var(--ink)}
+.menu-atajos{display:flex;flex-wrap:wrap;gap:8px}
+.menu-atajos .btn{flex:1 1 140px;min-height:48px;white-space:normal;line-height:1.2}
+.menu-atajos .btn.nevera-btn{flex-basis:100%;background:var(--brand);border-color:var(--brand)}
+.compra-prog{position:sticky;top:calc(env(safe-area-inset-top,0px) + 58px);z-index:4;background:var(--surface);border-radius:16px;box-shadow:var(--shadow);padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+
+/* Vista previa sin activar */
+.previa-card{border-radius:var(--r-card);box-shadow:0 18px 50px rgba(0,0,0,.18)}
+.activar-bar{display:flex;flex-direction:column;gap:12px;padding:16px 18px;border-radius:var(--r-card);background:var(--hb);color:var(--hi)}
+.activar-bar>b{font-family:var(--f-display);font-size:1.1rem}
+.activar-bar p{color:color-mix(in srgb,var(--hi) 75%,transparent);font-size:.92rem}
+.activar-bar .pbar{height:8px;border-radius:4px;background:color-mix(in srgb,var(--hi) 18%,transparent);overflow:hidden}
+.dia-hero,.activar-bar{border:1px solid color-mix(in srgb,var(--hi) 8%,transparent)}
+.activar-bar .pbar i{display:block;height:100%;width:66%;background:var(--brand);border-radius:4px}
+
+/* Carga y estados vacíos */
+.empty{display:flex;flex-direction:column;align-items:center;gap:14px;padding:64px 16px;font-weight:600}
+.empty::before{content:"";width:44px;height:44px;border-radius:50%;border:4px solid var(--sunk);border-top-color:var(--brand);animation:gira .8s linear infinite}
+.empty.quieto::before{display:none}
+@keyframes gira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.empty::before{animation:none}}
+.vacio{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:32px 20px;border-radius:var(--r-card);background:var(--surface);box-shadow:var(--shadow)}
+.vacio .ico{width:64px;height:64px;border-radius:20px;background:var(--brand-soft);color:var(--brand-strong);display:grid;place-items:center}
+.vacio .ico svg{width:32px;height:32px}
+.vacio p{color:var(--muted);max-width:36ch}
+
+@media (max-width:520px){
+  h1{font-size:1.5rem}
+  .dia-hero .macros{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dia-hero .macros>div:nth-child(-n+2){grid-column:auto}
+}
 </style>
 </head>
 <body>
@@ -512,6 +693,8 @@ details[open] summary{margin-bottom:10px}
   <div class="empty">Cargando tu plan…</div>
 </div></main>
 <div class="toast" id="toast" hidden role="status"></div>
+<nav class="bnav" id="bnav" hidden aria-label="Secciones"></nav>
+<div id="masRoot"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -1306,9 +1489,9 @@ function vAuth(){
     <div class="field"><label for="aPass">Nueva contraseña</label><input class="inp" id="aPass" type="password" autocomplete="new-password" minlength="8"><span class="hint">Mínimo 8 caracteres.</span></div>
     <div class="field"><label for="aPass2">Repite la contraseña</label><input class="inp" id="aPass2" type="password" autocomplete="new-password"></div>
     <p class="err" id="aErr"></p><div><button class="btn primary">Guardar contraseña</button></div></form>`;
-  const tabsA=`<div class="filters" role="group" aria-label="Acceso"><button data-auth="login" aria-pressed="${modo==='login'}">Entrar</button><button data-auth="registro" aria-pressed="${modo==='registro'}">Crear cuenta</button></div>`;
-  if(modo==='registro') return `${cab}<div class="stack"><span class="eyebrow">Alta de socio</span><h1>Tu menú semanal de comida sana, en el móvil</h1>
-    <p class="lead">Crea tu cuenta con tu correo y ${pruebaOn()?`pide en el centro tu <b>prueba gratuita de ${diasPrueba()} días</b>`:'contrata tu tarifa en el centro'}. Rellenas un cuestionario corto y tu menú queda preparado al momento. Si ya eres socio del centro y te registras con el correo que usas para reservar, la prueba se activa sola.</p></div>${tabsA}
+  const tabsA=`<div class="auth-seg" role="group" aria-label="Acceso"><button data-auth="login" aria-pressed="${modo==='login'}">Entrar</button><button data-auth="registro" aria-pressed="${modo==='registro'}">Crear cuenta</button></div>`;
+  if(modo==='registro') return `${cab}${tabsA}${pasosAlta(0)}<div class="stack"><span class="eyebrow">Alta de socio</span><h1>Tu menú semanal de comida sana, en el móvil</h1>
+    <p class="lead">Crea tu cuenta con tu correo y ${pruebaOn()?`pide en el centro tu <b>prueba gratuita de ${diasPrueba()} días</b>`:'contrata tu tarifa en el centro'}. Rellenas un cuestionario corto y tu menú queda preparado al momento. Si ya eres socio del centro y te registras con el correo que usas para reservar, la prueba se activa sola.</p></div>
     <form class="panel" id="fSignup" method="post" action="" novalidate>
       <div class="fgrid">
         <div class="field"><label for="rNombre">Nombre</label><input class="inp" id="rNombre" autocomplete="given-name"></div>
@@ -1320,16 +1503,16 @@ function vAuth(){
       ${campoInteres()}
       ${bloqueConsentimiento()}
       <p class="err" id="aErr"></p>
-      <div><button class="btn primary">Crear mi cuenta</button></div>
+      <div class="cta-row"><button class="btn primary">Crear mi cuenta</button></div>
     </form>
     ${bloqueInfo(false,false)}`;
-  return `${cab}<div class="stack"><span class="eyebrow">Menús saludables para socios</span><h1>Entra en la app</h1></div>${tabsA}
+  return `${cab}${tabsA}<div class="stack"><span class="eyebrow">Menús saludables para socios</span><h1>Entra en la app</h1></div>
     <form class="panel" id="fLogin" method="post" action="" novalidate>
       <div class="field"><label for="aEmail">Correo electrónico</label><input class="inp" id="aEmail" name="email" type="email" autocomplete="username" inputmode="email" value="${esc(S.authEmail||'')}"></div>
       <div class="field"><label for="aPass">Contraseña</label><div class="pass"><input class="inp" id="aPass" name="password" type="password" autocomplete="current-password">${ojo('aPass')}</div></div>
       <label class="consent"><input type="checkbox" id="aRec" ${recordar()?'checked':''}> <span>Recordarme en este dispositivo <em>(no tendrás que volver a entrar y el móvil te ofrecerá guardar la contraseña)</em></span></label>
       <p class="err" id="aErr"></p>
-      <div class="row" style="justify-content:space-between"><button class="btn primary">Entrar</button><button type="button" class="btn ghost small" data-auth="recuperar">He olvidado mi contraseña</button></div>
+      <div class="cta-row"><button class="btn primary">Entrar</button></div><div style="text-align:center"><button type="button" class="btn ghost small" data-auth="recuperar">He olvidado mi contraseña</button></div>
     </form>
     <p class="fine">¿Eres socio y aún no tienes cuenta? Pulsa "Crear cuenta"${pruebaOn()?` y pide en el centro tu prueba gratuita de ${diasPrueba()} días`:' y contrata tu tarifa en el centro'}.</p>
     ${bloqueInfo()}`;
@@ -1568,7 +1751,8 @@ function textoPrevia(){ const a=acceso(miAprob());
   return {t:'Tu menú ya está preparado', p:`${pruebaDisponible()?`Pide en el centro tu <b>prueba gratis de ${diasPrueba()} días</b> o contrata tu tarifa`:'Contrata tu tarifa en el centro'} y lo verás completo al momento: todos los días, la lista de la compra y tu progreso.`, b:'Cómo activarlo'}; }
 function tarjetaPrevia(){ const x=textoPrevia();
   return `<div class="previa-card"><h3>${ICO_CANDADO.replace('width="14" height="14"','width="20" height="20"')}${x.t}</h3><p class="prep">${x.p}</p><div><button class="btn small primary" data-tab="inicio">${x.b}</button></div></div>`; }
-function bannerPrevia(){ const x=textoPrevia(); return `<div class="notice"><b>${x.t}</b><p>${x.p} Hoy lo puedes ver entero.</p><div><button class="btn small primary" data-tab="inicio">${x.b}</button></div></div>`; }
+function bannerPrevia(){ const x=textoPrevia(), pend=acceso(miAprob()).k==='pend';
+  return `<div class="activar-bar">${pend?`<div class="wiz-meta"><span>Te falta 1 paso</span><span>Paso 3 de 3</span></div><div class="pbar" aria-hidden="true"><i></i></div>`:''}<b>${x.t}</b><p>${x.p} Hoy lo puedes ver entero.</p><button class="btn primary big" data-tab="inicio">${x.b}</button></div>`; }
 function borroso(html){ return `<div class="previa-wrap"><div class="previa-blur" aria-hidden="true" inert>${html}</div><div class="previa-lock">${tarjetaPrevia()}</div></div>`; }
 // Al activarse, el menú hecho durante la vista previa empieza de nuevo desde hoy
 async function estrenarPlan(){
@@ -1597,24 +1781,61 @@ function pintarMarca(){
   if(m && m.dataset.v!==want){ m.dataset.v=want; m.innerHTML = url ? `<img src="${esc(url)}" alt="">` : LOGO_MARK; }
   const n=$('#brandName'); if(n) n.textContent = S.centro?.marca || MARCA_DEF;
 }
+/* ---- Barra inferior con iconos (rediseño) ---- */
+const NAV_ICO = {
+  menu:ICON.comida,
+  compra:'<path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
+  progreso:'<path d="M4 19h16"/><path d="M5 15l4-5 4 3 6-7"/>',
+  perfil:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  dulces:ICON.dulce,
+  fuera:'<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  faq:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5V14"/><path d="M12 17.5h.01"/>',
+  asistente:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/>',
+  inicio:'<circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.5l3 3 6-6.5"/>',
+  panel:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3 2.2 3.5 5"/>',
+  ajustes:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+  web:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18"/>',
+  mas:'<circle cx="5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="19" cy="12" r="1.7" fill="currentColor"/>'
+};
+const NAV_CORTO = {menu:'Menú', compra:'Compra', progreso:'Progreso', perfil:'Mis datos', panel:'Clientes', asistente:'Asistente', fuera:'Fuera', faq:'Preguntas'};
+const NAV_ORDEN = ['menu','inicio','compra','progreso','perfil','panel','asistente','dulces','fuera','faq','ajustes','web'];
+const navSvg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${NAV_ICO[k]||NAV_ICO.mas}</svg>`;
+function pintarNav(list, pend){
+  const bn=$('#bnav'), mr=$('#masRoot');
+  if(list.length<=1){ bn.hidden=true; bn.innerHTML=''; mr.innerHTML=''; S.mas=false; document.body.classList.add('sin-bnav'); return; }
+  document.body.classList.remove('sin-bnav'); bn.hidden=false;
+  const ord=list.slice().sort((a,b)=>NAV_ORDEN.indexOf(a[0])-NAV_ORDEN.indexOf(b[0]));
+  const prim = ord.length<=5 ? ord : ord.slice(0,4), sec = ord.length<=5 ? [] : ord.slice(4);
+  const dot=k=>k==='panel'&&pend?`<span class="dot">${pend}</span>`:'';
+  const nudge=k=>k==='inicio'&&enPrevia()?' nudge':'';
+  const enSec=sec.some(([k])=>k===S.tab);
+  bn.innerHTML=`<div class="in">${prim.map(([k,l])=>`<button type="button" class="${nudge(k)}" data-tab="${k}" aria-current="${S.tab===k}"><span class="ico">${navSvg(k)}</span><span class="lbl">${NAV_CORTO[k]||l}</span>${dot(k)}</button>`).join('')}${sec.length?`<button type="button" id="masBtn" aria-expanded="${!!S.mas}" aria-current="${enSec}"><span class="ico">${navSvg('mas')}</span><span class="lbl">Más</span>${sec.some(([k])=>k==='panel')&&pend?`<span class="dot">${pend}</span>`:''}</button>`:''}</div>`;
+  mr.innerHTML = S.mas && sec.length ? `<div class="sheet-bg" id="masBg"><div class="sheet" role="dialog" aria-modal="true" aria-label="Más secciones">${sec.map(([k,l])=>`<button type="button" class="sh-item" data-tab="${k}" aria-current="${S.tab===k}"><span class="ico">${navSvg(k)}</span>${l}${dot(k)}</button>`).join('')}</div></div>` : '';
+}
+// Pasos del alta: cuenta, cuestionario y activar. Se ve siempre cuánto falta para tener el menú
+function pasosAlta(n){
+  const P=['Tu cuenta','Cuestionario','Activar menú'];
+  const tit=['3 pasos y tienes tu menú','Te faltan 2 pasos para tener tu menú','Te falta 1 paso para ver tu menú completo'][n];
+  return `<div class="alta" role="group" aria-label="Pasos del alta"><div class="alta-top"><b>${tit}</b><span>Paso ${n+1} de 3</span></div><ol>${P.map((p,i)=>`<li class="${i<n?'hecho':i===n?'ahora':''}"><span>${i<n?'<span class="ok">✓</span> ':''}${p}</span></li>`).join('')}</ol></div>`;
+}
 function logoGrande(){ const url=S.centro?.logo?.url; return `<div class="hero-logo" aria-hidden="true">${url?`<img src="${esc(url)}" alt="">`:LOGO_FULL}</div>`; }
 function render(){
   const main=$('#main'), tabs=$('#tabs'); pintarMarca();
   $('#salir').hidden = S.status!=='ready';
   if(S.status!=='ready'){
-    tabs.innerHTML=''; $('#who').textContent='';
+    tabs.innerHTML=''; $('#who').textContent=''; pintarNav([],0);
     if(S.status==='loading') main.innerHTML='<div class="empty">Cargando tu plan…</div>';
     else if(S.status==='auth') main.innerHTML=vAuth();
     else main.innerHTML=`<div class="panel"><h2>Falta configurar la conexión</h2><p class="lead">Abre el archivo config.js y pega la dirección y la clave pública de tu proyecto de Supabase (lo explica la guía, paso 3).</p></div>`;
     return;
   }
-  if(S.cli===undefined || S.aprob===undefined){ main.innerHTML='<div class="empty">Cargando tu plan…</div>'; return; }
+  if(S.cli===undefined || S.aprob===undefined){ pintarNav([],0); main.innerHTML='<div class="empty">Cargando tu plan…</div>'; return; }
   if(S.cli && S.aprob===null && consOk(S.cli) && !S.autoHecho) autoPrueba();
   if(clienteActivo() && S.cli.plan && S.cli.planPrevio && !S.estrenando){ S.estrenando=true; estrenarPlan(); }
   const list=tabsDisponibles();
   if(!S.tab || !list.some(([k])=>k===S.tab)) S.tab = (S.admin && !clienteActivo()) ? 'panel' : list[0][0];
   const pend = S.clientes.filter(c=>!aprobValida(S.aprobs[c.id],c) || c.renovacion).length;
-  tabs.innerHTML = list.map(([k,l])=>`<button class="tab" data-tab="${k}" aria-current="${S.tab===k}">${l}${k==='panel'&&pend?`<span class="dot">${pend}</span>`:''}</button>`).join('');
+  tabs.innerHTML=''; pintarNav(list, pend);
   $('#who').textContent = S.cli ? (S.cli.nombre+' '+S.cli.apellidos) : (S.admin?'Administración del centro':'');
   const v = {inicio:vInicio, menu:vMenu, compra:vCompra, dulces:vDulces, fuera:vFuera, progreso:vProgreso, perfil:vPerfil, panel:vPanel, ajustes:vPanel, web:vWeb, asistente:vAsistente, faq:vFaq}[S.tab];
   main.innerHTML = (enPrevia() && PREVIA_BORROSA.includes(S.tab)) ? borroso(v()) : v();
@@ -1631,7 +1852,7 @@ function vInicio(){
 }
 function vRegistro(){
   return `
-  ${logoGrande()}
+  ${pasosAlta(0)}
   <div class="stack"><span class="eyebrow">Completa tu alta</span><h1>Tus datos de socio</h1>
   <p class="lead">Has entrado como <b>${esc(S.email)}</b>. Completa tu nombre para que el centro pueda darte acceso.</p></div>
   <form class="panel" id="fReg" novalidate>
@@ -1642,7 +1863,7 @@ function vRegistro(){
     ${campoInteres()}
     ${bloqueConsentimiento()}
     <p class="err" id="rErr"></p>
-    <div><button class="btn primary">Guardar</button></div>
+    <div class="cta-row"><button class="btn primary">Guardar y seguir</button></div>
   </form>
   ${S.admin?`<p class="fine">Estás viendo la app como administrador. Puedes registrarte tú también para probarla como cliente, o ir a la pestaña Clientes.</p>`:''}`;
 }
@@ -1690,7 +1911,11 @@ function vPendiente(){
     prueba_fin:['Prueba terminada','Tu prueba gratuita ha terminado',`Esperamos que te haya gustado, ${n}. Para seguir con tu plan, contrata una tarifa en el centro. En cuanto lo registremos recuperas tu menú y todo tu progreso.`],
     caducado:['Plan terminado','Tu plan ha terminado',`Tu plan terminó el ${a.hasta?fmtFecha(a.hasta,{day:'numeric',month:'long'}):''}. Renuévalo en el centro y recuperas al momento tu menú y todo tu progreso.`]
   }[a.k];
-  return `${logoGrande()}<div class="stack"><span class="eyebrow">${T[0]}</span><h1>${T[1]}</h1><p class="lead">${T[2]}</p></div>
+  const lista = a.k==='pend' ? `<div class="panel"><ul class="checklist">
+      <li><i>✓</i><span>Cuenta creada</span></li>
+      <li><i>✓</i><span>Cuestionario hecho<small>Tu menú ya está calculado</small></span></li>
+      <li class="falta"><i>3</i><span>Activarlo en el centro<small>${pruebaDisponible()?`Prueba gratis de ${diasPrueba()} días o tu tarifa`:'Contrata tu tarifa'}</small></span></li></ul></div>` : '';
+  return `${a.k==='pend'?pasosAlta(2):logoGrande()}<div class="stack"><span class="eyebrow">${T[0]}</span><h1>${T[1]}</h1><p class="lead">${T[2]}</p></div>${lista}
   ${a.k==='caducado'||a.k==='prueba_fin'?`<div class="panel"><h3>Renovar</h3>${bloqueRenovar('¿Con qué tarifa quieres seguir?')}</div>`:''}
   ${a.k==='pend'?`<div class="panel" id="fInteres">${campoInteres(a.k==='prueba_fin'&&S.cli.interes==='prueba'?(tarifas().find(t=>+t.meses===1)||tarifas()[0])?.id:S.cli.interes, a.k==='pend'?'Lo que has elegido':'¿Con qué tarifa quieres seguir?').replace(`<div class="choices">`, `<div class="choices">`)}</div>`:''}
   ${bloqueInfo(false,a.k==='off')}
@@ -1768,7 +1993,8 @@ function abrirMedida(k){
   document.getElementById('cerrarModal').focus();
 }
 function cerrarMedida(){ const r=document.getElementById('modalRoot'); if(r){ r.remove(); try{ _focoPrevio?.focus(); }catch{} } }
-document.addEventListener('keydown',e=>{ if(e.key==='Escape') cerrarMedida(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ cerrarMedida(); if(S.mas){ S.mas=false; render(); } } });
+document.addEventListener('click',e=>{ if(e.target.id==='masBg'){ S.mas=false; render(); } });
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-medida],[data-vermedida],#cerrarModal'); 
   if(b?.dataset.medida){ e.preventDefault(); e.stopPropagation(); abrirMedida(b.dataset.medida); return; }
@@ -1784,6 +2010,8 @@ const MEDIDAS_AYUDA = {
 };
 function vWizard(){
   S.wizard ||= store.get('wiz_'+S.uid) || wDefaults();
+  // Si lo dejó a medias, vuelve al paso donde estaba (las respuestas ya se guardaban en el móvil)
+  if(S.wRest!==S.uid){ S.wRest=S.uid; const p=Math.min(WSTEPS.length-1, Math.max(0, +S.wizard._paso||0)); S.wstep=p; S.wRetoma=p>0; }
   const w=S.wizard, st=S.wstep;
   let body='';
   if(st===0) body=`<h2>¿Qué quieres conseguir?</h2>${radios('objetivo',OBJETIVOS,w.objetivo)}`;
@@ -1808,9 +2036,14 @@ function vWizard(){
     ${supChips()}
 <div class="field"><label for="w_noGustaTexto">¿Algún otro plato o ingrediente que no te guste?</label><textarea class="inp" id="w_noGustaTexto" data-w="noGustaTexto" rows="2" placeholder="Por ejemplo: aguacate, pescado azul, lentejas">${esc(w.noGustaTexto)}</textarea></div>`;
   }
-  return `<div class="stack"><span class="eyebrow">Cuestionario inicial · paso ${st+1} de ${WSTEPS.length}</span><h1>${WSTEPS[st]}</h1><div class="steps">${WSTEPS.map((_,i)=>`<i class="${i<=st?'on':''}"></i>`).join('')}</div></div>
+  const quedan=WSTEPS.length-st-1, pct=Math.round((st+1)/WSTEPS.length*100);
+  return `${pasosAlta(1)}
+  ${S.wRetoma?`<div class="retomar" role="status"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Sigues donde lo dejaste. Tus respuestas están guardadas.</div>`:''}
+  <div class="wiz-head"><div class="wiz-meta"><span>Cuestionario · paso ${st+1} de ${WSTEPS.length}</span><span>${quedan===0?'Último paso':quedan===1?'Queda 1 paso':`Quedan ${quedan} pasos`}</span></div>
+    <div class="wiz-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Progreso del cuestionario"><i style="width:${pct}%"></i></div>
+    <div class="wiz-steps" aria-hidden="true">${WSTEPS.map((n,i)=>`<span class="${i<st?'hecho':i===st?'ahora':''}">${i<st?'✓ ':''}${n}</span>`).join('')}</div></div>
   <form class="panel" id="fWiz" novalidate>${body}<p class="err" id="wErr"></p>
-  <div class="row" style="justify-content:space-between">${st>0?'<button type="button" class="btn ghost" id="wBack">Atrás</button>':'<span></span>'}<button class="btn primary">${st===WSTEPS.length-1?'Crear mi plan':'Siguiente'}</button></div></form>`;
+  <div class="wiz-actions">${st>0?'<button type="button" class="btn ghost" id="wBack" aria-label="Paso anterior">Atrás</button>':''}<button class="btn primary">${st===WSTEPS.length-1?'Crear mi menú':`Siguiente: ${WSTEPS[st+1]}`}</button></div></form>`;
 }
 function validarPaso(st,w){
   const n=k=>parseFloat(String(w[k]).replace(',','.'));
@@ -1865,16 +2098,16 @@ function vMenu(){
         : `<button class="btn small" data-swap="${t}">Otra opción</button><button class="btn small ghost" data-fijar="${t}">Fijar todos los días</button><button class="btn small ghost danger" data-nogusta="${t}">No me gusta este plato</button>`}</div></article>`;
   }).join('');
   const pvD=previa && d!==hoyI;
-  return `${previa?bannerPrevia():''}${avisoFinPlan()}${avisoRev}${bloqueMensajes(c)}
-  <div class="stack"><span class="eyebrow">Plan del ${fmtFecha(plan.inicio,{day:'numeric',month:'long'})} al ${fmtFecha(addDays(plan.inicio,diasPlan(plan)-1),{day:'numeric',month:'long'})} · ${OBJETIVOS[c.perfil.objetivo].n}</span>
-  <h1>${fmtFecha(addDays(plan.inicio,d),{weekday:'long',day:'numeric',month:'long'})}</h1></div>
+  return `${previa?bannerPrevia():''}${avisoFinPlan()}${avisoRev}
   <div class="days" role="tablist" aria-label="Días del plan">${dias}</div>
-  ${bloq || (libreHoy && lib.tipo==='dia') ? '' : `<div class="macros">
+  <section class="dia-hero"><div class="stack" style="gap:4px"><span class="eyebrow">${OBJETIVOS[c.perfil.objetivo].n} · del ${fmtFecha(plan.inicio,{day:'numeric',month:'short'})} al ${fmtFecha(addDays(plan.inicio,diasPlan(plan)-1),{day:'numeric',month:'short'})}</span>
+  <h1>${fmtFecha(addDays(plan.inicio,d),{weekday:'long',day:'numeric',month:'long'})}</h1></div>
+  ${bloq || (libreHoy && lib.tipo==='dia') ? '</section>'+bloqueMensajes(c) : `<div class="macros">
     <div><b>${tot.k}</b><span>kcal · objetivo ${objD}</span><div class="bar"><i style="width:${Math.min(100,Math.round(tot.k/objD*100))}%"></i></div></div>
     <div><b>${tot.P} g</b><span>proteína · obj. ${plan.prot} g</span><div class="bar"><i style="width:${Math.min(100,Math.round(tot.P/plan.prot*100))}%"></i></div></div>
     <div><b>${tot.C} g</b><span>hidratos</span></div>
     <div><b>${tot.F} g</b><span>grasas</span></div>
-  </div>${libreHoy?`<p class="fine">El objetivo de hoy descuenta tu ${lib.tipo==='cena'?'cena':'comida'} libre (${plan.kcal} kcal en un día normal).</p>`:''}`}
+  </div></section>${bloqueMensajes(c)}${libreHoy?`<p class="fine">El objetivo de hoy descuenta tu ${lib.tipo==='cena'?'cena':'comida'} libre (${plan.kcal} kcal en un día normal).</p>`:''}`}
   <div class="menu-atajos"><button class="btn small nevera-btn" data-nevera="1"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 10h14M8 6v1.5M8 13v3"/></svg>¿Qué hago con lo que tengo?</button><button class="btn small" data-tab="fuera">Hoy como fuera</button>${asistenteVisible()&&!previa?`<button class="btn small" data-tab="asistente">Pregunta al asistente</button>`:''}</div>
   ${pvD?borroso(`<div class="meals">${meals}</div>`):`<div class="meals">${bloq?'':panelDomingo(plan,d,c.perfil)}${meals}${tarjetaCreatina(c)}</div>`}
   <p class="fine">Propuesta de menú orientativa, generada automáticamente con tus datos y pensada para personas sanas. No es una dieta ni sustituye a un dietista-nutricionista. Las cantidades son en crudo salvo legumbres de bote. Bebe agua a demanda; café e infusiones sin azúcar, libres. ${falta>1?`Próxima revisión: ${fmtFecha(prox,{weekday:'long',day:'numeric',month:'long'})}.`:''}</p>`;
@@ -2130,6 +2363,8 @@ function vCompra(){
     <div><span>Gasto aproximado en el súper</span><b class="num">${fmtEur(L.total)}</b><small>esta semana, comprando envases enteros</small></div>
     <div><span>Lo que comes de verdad</span><b class="num">${fmtEur(L.consumo)}</b><small>${fmtEur(L.consumo/7)} al día · lo que sobra queda en la despensa</small></div>
   </div>`:''}
+  ${(()=>{ const its=Object.values(grupos).flat(), tot=its.length, h=its.filter(it=>(it.key in marcas.t)&&!cambioItem(it,marcas)).length; if(!tot) return '';
+    return `<div class="compra-prog"><div class="wiz-meta"><span>${h===tot?'Compra hecha':h?`Te faltan ${tot-h} de ${tot}`:`${tot} productos`}</span><span>${Math.round(h/tot*100)} %</span></div><div class="wiz-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${tot}" aria-valuenow="${h}" aria-label="Productos marcados"><i style="width:${Math.round(h/tot*100)}%"></i></div></div>`; })()}
   <div class="shop">${ORDEN_S.filter(s=>grupos[s]).map(s=>`<section><h3><span>${SECC[s]}</span>${verPrecios()?`<span class="num">${fmtEur(sub[s])}</span>`:''}</h3>${grupos[s].map(it=>{ const cb=cambioItem(it,marcas), hecho=(it.key in marcas.t)&&!cb; return `<label class="item ${hecho?'done':''} ${cb?'cambio':''}"><input type="checkbox" data-item="${it.key}" data-g="${it.g}" ${hecho?'checked':''}><span>${esc(it.n)}${cb?`<i class="aviso-item">${esc(cb.txt)}</i>`:''}<small>${esc(it.compra)}</small></span><span class="q"><b>${it.txt}</b>${verPrecios()?`<em>${fmtEur(it.caja)}</em>`:''}</span></label>`; }).join('')}</section>`).join('')}
   ${extras.length?`<section><h3><span>Revisa que tienes en casa</span></h3><p class="prep">${esc(extras.join(', '))}.</p></section>`:''}</div>
   ${verPrecios()?`<p class="fine">Precios orientativos de Mercadona (marca Hacendado), revisados el ${fmtFecha(fechaPrecios(),{day:'numeric',month:'long',year:'numeric'})}. Pueden variar según la tienda y la temporada.${(grupos.despensa||[]).some(i=>ING[i.key].tienda)?' La proteína en polvo y la creatina se calculan con precios de tienda de deporte, porque no siempre están en el súper.':''} La fruta y la verdura se calculan a granel; el aceite, la miel y los frutos secos solo cuentan la parte que gastas esta semana. Si te sobra algo de la semana anterior, gastarás menos.</p>`:`<p class="fine">Las cantidades están pensadas para que compres envases enteros. Lo que sobre de una semana te sirve para la siguiente.</p>`}`;
@@ -2909,7 +3144,8 @@ document.addEventListener('click', async e=>{
   if(t.id==='activarAvisos'){ t.disabled=true; await activarAvisos(); return; }
   if(t.id==='desactivarAvisos'){ t.disabled=true; await desactivarAvisos(); return; }
   if(t.id==='probarEnvios'){ t.disabled=true; const r=await llamarFuncion({tipo:'prueba'}); t.disabled=false; toast(r.error?'No se ha podido probar: '+r.error : `Correo: ${r.correo?'enviado a tu Gmail':'NO enviado (revisa GMAIL_USER y la contraseña de aplicación)'} · Notificaciones: ${r.push||0}`); return; }
-  if(t.dataset.tab){ S.tab=t.dataset.tab; S.medForm=false; S.editPerfil=false; S.wizard=null; S.nevera=false; render(); irArriba(); return; }
+  if(t.id==='masBtn'){ S.mas=!S.mas; render(); return; }
+  if(t.dataset.tab){ S.mas=false; S.tab=t.dataset.tab; S.medForm=false; S.editPerfil=false; S.wizard=null; S.nevera=false; render(); irArriba(); return; }
   if(t.dataset.nevera){ S.nevera=true; S.nevGen=false; render(); irArriba(); return; }
   if(t.dataset.nevcerrar){ S.nevera=false; render(); irArriba(); return; }
   if(t.dataset.nevtipo){ S.nevTipo=t.dataset.nevtipo; render(); return; }
@@ -2972,7 +3208,7 @@ document.addEventListener('click', async e=>{
   if(t.id==='borrarYo'){ S.borrarYo=true; render(); return; }
   if(t.id==='borrarYoNo'){ S.borrarYo=false; render(); return; }
   if(t.id==='borrarYoOk'){ t.disabled=true; try{ const {error}=await sb.rpc('borrar_mi_cuenta'); if(error) throw error; store.set('wiz_'+S.uid,null); S.borrarYo=false; toast('Tu cuenta y tus datos se han borrado'); await sb.auth.signOut(); }catch{ toast('No se ha podido borrar. Inténtalo de nuevo.'); } return; }
-  if(t.id==='wBack'){ S.wstep=Math.max(0,S.wstep-1); render(); return; }
+  if(t.id==='wBack'){ S.wstep=Math.max(0,S.wstep-1); S.wRetoma=false; if(S.wizard){ S.wizard._paso=S.wstep; if(!S.editPerfil) store.set('wiz_'+S.uid,S.wizard); } render(); irArriba(); return; }
   if(t.id==='abrirMed'){ S.medForm=true; render(); $('#m_peso')?.focus(); return; }
   if(t.id==='mCancel'){ S.medForm=false; render(); return; }
   if(t.id==='editarPerfil'){ S.editPerfil=true; S.wizard=null; render(); return; }
@@ -3029,7 +3265,7 @@ document.addEventListener('submit', async e=>{
   }
   if(f.id==='fWiz'){
     const err=validarPaso(S.wstep,S.wizard); if(err) return $('#wErr').textContent=err;
-    if(S.wstep<WSTEPS.length-1){ S.wstep++; render(); return; }
+    if(S.wstep<WSTEPS.length-1){ S.wstep++; S.wRetoma=false; S.wizard._paso=S.wstep; store.set('wiz_'+S.uid,S.wizard); render(); irArriba(); return; }
     btn.disabled=true; await terminarWizard(); btn.disabled=false; return;
   }
   if(f.id==='fCons'){ const cons=leerConsentimiento('#cErr'); if(!cons) return; btn.disabled=true; if(await guardarCli(cons)) toast('Gracias. Ya puedes seguir.'); btn.disabled=false; return; }
