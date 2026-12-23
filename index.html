@@ -1440,7 +1440,7 @@ async function init(){
   sb.from('config').select('id,data').then(({data})=>{ for(const r of (data||[])){ if(r.id==='centro') S.centro=r.data||{}; if(r.id==='push') S.pushKey=r.data?.publicKey; } scheduleRender(); });
   sb.auth.onAuthStateChange((ev, session)=>{
     if(ev==='PASSWORD_RECOVERY'){ S.status='auth'; S.auth='nueva'; render(); return; }
-    if(ev==='SIGNED_OUT'){ limpiarSubs(); Object.assign(S,{session:null, uid:null, cli:undefined, aprob:undefined, admin:false, autoHecho:false, estrenando:false, socios:undefined, clientes:[], aprobs:{}, tab:null, status:'auth', auth:'login'}); render(); return; }
+    if(ev==='SIGNED_OUT'){ limpiarSubs(); Object.assign(S,{session:null, uid:null, cli:undefined, aprob:undefined, admin:false, autoHecho:false, socioHecho:false, estrenando:false, socios:undefined, clientes:[], aprobs:{}, tab:null, status:'auth', auth:'login'}); render(); return; }
     if(session && session.user?.id!==S.uid && S.auth!=='nueva') arrancar(session);
   });
   const {data:{session}} = await sb.auth.getSession();
@@ -1450,7 +1450,7 @@ async function init(){
 
 async function arrancar(session){
   limpiarSubs();
-  S.session=session; S.uid=session.user.id; S.email=session.user.email; S.cli=undefined; S.aprob=undefined; S.autoHecho=false; S.estrenando=false;
+  S.session=session; S.uid=session.user.id; S.email=session.user.email; S.cli=undefined; S.aprob=undefined; S.autoHecho=false; S.socioHecho=false; S.estrenando=false;
   const {data:adm} = await sb.rpc('is_admin'); S.admin=!!adm; S.owner=S.admin; S.writable=true; S.assets=S.admin;
   S.status='ready';
   // Ficha creada al confirmar el correo: se rellena con los datos del registro
@@ -1649,7 +1649,7 @@ function tarjetaBloqueada(plan){ const ap=miAprob();
 /* ---------- Tarifas, prueba gratuita y caducidad ---------- */
 const TARIFAS_DEF=[{id:'mensual',n:'Mensual',meses:1,precio:10},{id:'trimestral',n:'Trimestral',meses:3,precio:25},{id:'semestral',n:'Semestral',meses:6,precio:50},{id:'anual',n:'Anual',meses:12,precio:95}];
 function tarifas(){ const t=S.centro?.tarifas; return Array.isArray(t)&&t.length ? t : TARIFAS_DEF; }
-function nombreTarifa(tipo){ return tipo==='oferta' ? oferta().nombre : tipo==='prueba' ? 'Prueba gratuita' : (tarifas().find(t=>t.id===tipo)?.n || S.centro?.tarifasBorradas?.[tipo] || 'Plan'); }
+function nombreTarifa(tipo){ return tipo==='oferta' ? oferta().nombre : tipo==='prueba' ? 'Prueba gratuita' : tipo==='socio' ? 'Incluido en tu cuota' : (tarifas().find(t=>t.id===tipo)?.n || S.centro?.tarifasBorradas?.[tipo] || 'Plan'); }
 function diasPrueba(){ return Math.max(1, +(S.centro?.diasPrueba)||14); }
 function pruebaOn(){ return S.centro?.pruebaActiva===true; }
 // Cada socio puede pedir la prueba gratuita una sola vez; después solo el administrador puede volver a dársela
@@ -1761,6 +1761,15 @@ async function estrenarPlan(){
   if(await guardarCli({plan, planPrevio:false})){ S.dia=null; S.tab='menu'; }
   S.estrenando=false;
 }
+// Menús incluidos en la cuota del centro (8-acceso-socios-cuota.sql): en cada entrada se pregunta al servidor si
+// su correo tiene derecho (enero gratis para los socios de la lista; desde febrero, la «cuota + menú» pagada en
+// reservas). Si no lo tiene, o si aún no está ese SQL, sigue como antes con la prueba automática.
+async function accesoSocio(){
+  S.socioHecho=true; let ok=false;
+  try{ const {data,error}=await sb.rpc('acceso_socio');
+    if(!error && data?.ok){ ok=true; refrescar('aprobaciones'); toast(`Tienes los menús incluidos en tu cuota del centro hasta el ${fmtFecha(data.hasta,{day:'numeric',month:'long'})}`); } }catch{}
+  if(!ok && S.aprob===null && !S.autoHecho) autoPrueba();
+}
 // Socios del centro (su correo está en la lista de reservas): la prueba gratis se activa sola, una vez
 async function autoPrueba(){
   S.autoHecho=true;
@@ -1830,7 +1839,7 @@ function render(){
     return;
   }
   if(S.cli===undefined || S.aprob===undefined){ pintarNav([],0); main.innerHTML='<div class="empty">Cargando tu plan…</div>'; return; }
-  if(S.cli && S.aprob===null && consOk(S.cli) && !S.autoHecho) autoPrueba();
+  if(S.cli && consOk(S.cli) && !S.socioHecho) accesoSocio();   // y, si no le toca, la prueba automática de siempre
   if(clienteActivo() && S.cli.plan && S.cli.planPrevio && !S.estrenando){ S.estrenando=true; estrenarPlan(); }
   const list=tabsDisponibles();
   if(!S.tab || !list.some(([k])=>k===S.tab)) S.tab = (S.admin && !clienteActivo()) ? 'panel' : list[0][0];
@@ -2812,6 +2821,7 @@ function vPanel(){
     </form></div></details>
   <details class="acc" data-acc="ajSocios" ${accAbierto('ajSocios')}><summary><span class="sum"><span>Socios del centro</span><small>${S.socios===null?'falta preparar Supabase':S.socios===undefined?'cargando…':`${S.socios.size} ${S.socios.size===1?'correo':'correos'} · prueba automática`}</small><i class="chev-acc" aria-hidden="true"></i></span></summary><div class="acc-body">
     <p class="prep">Pega aquí los correos de tus socios, sacados del programa de reservas. Si alguien se registra en la app con uno de estos correos, su prueba gratis${pruebaOn()?` de ${diasPrueba()} días`:''} se activa sola, sin que tengas que hacer nada. Solo una vez por correo: si ya la usó, no se le vuelve a dar (tú sí puedes dársela desde su ficha). Los que no estén en la lista te salen en Pendientes, con el cuestionario ya hecho.</p>
+    ${S.centro?.socioGratisHasta?`<div class="notice"><b>Mes gratis para socios: del ${fmtFecha(S.centro.socioGratisDesde,{day:'numeric',month:'long'})} al ${fmtFecha(S.centro.socioGratisHasta,{day:'numeric',month:'long',year:'numeric'})}</b><p>En esas fechas, quien entre con un correo de esta lista tiene el menú completo gratis hasta el ${fmtFecha(S.centro.socioGratisHasta,{day:'numeric',month:'long'})} (aunque ya tuviera cuenta o se le hubiera acabado la prueba). A quien paga menús aparte no se le toca su plan. Después, el menú va con la «cuota + menú» de reservas.</p></div>`:''}
     ${!pruebaOn()?'<div class="notice"><b>La prueba gratis está desactivada</b><p>Mientras esté desactivada en Tarifas, no se activa sola para nadie.</p></div>':''}
     ${S.socios===null?'<div class="notice"><b>Falta un paso en Supabase</b><p>Pega el archivo 4-socios-prueba-automatica.sql en Supabase → SQL Editor → Run, y vuelve a abrir esta página.</p></div>':''}
     <div class="field"><label for="socLista">Correos de socios</label><textarea class="inp" id="socLista" rows="6" placeholder="Pega aquí la columna de correos (o la tabla entera: la app saca los correos sola)"></textarea><span class="hint" id="socCuenta">Puedes pegar una lista, una columna de Excel o la tabla entera.</span></div>
