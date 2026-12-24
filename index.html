@@ -676,6 +676,15 @@ body.sin-bnav .toast{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
   .dia-hero .macros{grid-template-columns:repeat(2,minmax(0,1fr))}
   .dia-hero .macros>div:nth-child(-n+2){grid-column:auto}
 }
+/* Ajustes del admin: apartados desplegables */
+.acc.grp>summary{padding:14px 14px;min-height:64px;display:flex;align-items:center}
+.acc.grp>summary .gico{flex:0 0 40px;width:40px;height:40px;border-radius:12px;background:var(--saffron-soft);color:var(--saffron);display:grid;place-items:center}
+.acc.grp>summary .gico svg{width:22px;height:22px}
+.acc.grp>summary .gtxt{display:flex;flex-direction:column;gap:2px}
+.acc.grp>summary .gtxt small{text-align:left;font-size:.82rem;line-height:1.3}
+.grp-body{gap:10px;padding:0 12px 14px}
+.grp-body .acc{box-shadow:none;border:1px solid var(--line);background:var(--surface)}
+.grp-body .acc>summary{padding:14px;min-height:48px;font-size:.96rem}
 /* Admin viendo la app como socio: barra fina arriba */
 .ver-socio{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px 8px 14px;margin-bottom:12px;border-radius:12px;background:var(--saffron-soft);border:1px solid var(--saffron);font-size:.9rem}
 /* Instalar la app, logros y plantillas de mensajes */
@@ -1867,7 +1876,7 @@ const AUTO_MSG=[
   ['nuevo','10 días sin entrar (y ya no más)','Te echamos de menos. Si el menú no te encaja, dínoslo y lo cambiamos. Aquí sigue cuando quieras.'],
   ['nuevo','Logro nuevo al registrar medidas','Solo dentro de la app (sin notificación): no hace falta avisar de algo que acabas de hacer.']
 ];
-const bloqueAutoMsg=()=>`<details><summary>Mensajes automáticos y frecuencia</summary><div class="stack">
+const bloqueAutoMsg=()=>`<details class="acc" data-acc="ajAuto" ${accAbierto('ajAuto')}><summary><span class="sum"><span>Mensajes automáticos y frecuencia</span><i class="chev-acc" aria-hidden="true"></i></span></summary><div class="acc-body">
   <p class="prep"><b>Tope:</b> como mucho 1 aviso automático al día y 3 a la semana por socio, por la mañana (9:30). Tus mensajes a mano no cuentan para el tope. Quien quita «Quiero recibir mensajes de ánimo» no recibe ninguno.</p>
   ${AUTO_MSG.map(([e,cu,tx])=>`<div class="auto-msg"><span class="dchip ${e==='ya'?'good':'neu'}">${e==='ya'?'Ya funciona':'Nuevo'}</span><b>${cu}</b><p class="meta">«${tx}»</p></div>`).join('')}</div></details>`;
 
@@ -1953,6 +1962,14 @@ function faqsDef(){ const d=diasPrueba(); return [
 function faqs(){ const f=S.centro?.faqs; const l=Array.isArray(f) ? f : faqsDef(); return pruebaOn() ? l : l.filter(x=>!/prueba gratuita/i.test(x.q||'')); }
 S.accOpen=S.accOpen||{};
 const accAbierto=(k,def=false)=> (S.accOpen[k]??def) ? 'open' : '';
+/* Ajustes del admin agrupados en apartados desplegables (cerrados al entrar). Dentro van las mismas opciones de siempre. */
+const ICO_AJ={
+  msg:'<path d="M4 10v4h3l5 4V6L7 10H4z"/><path d="M16 9.5a3.5 3.5 0 0 1 0 5M18.5 7a7 7 0 0 1 0 10"/>',
+  socios:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3 2.2 3.5 5"/>',
+  menus:'<path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/>',
+  asis:'<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/>',
+  centro:'<path d="M4 21V9l8-5 8 5v12"/><path d="M9.5 21v-6h5v6"/><path d="M3 21h18"/>'};
+const grupoAj=(k,ico,tit,res,body)=>`<details class="acc grp" data-acc="${k}" ${accAbierto(k)}><summary><span class="sum"><span class="gico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${ICO_AJ[ico]}</svg></span><span class="gtxt"><b>${tit}</b><small>${res}</small></span><i class="chev-acc" aria-hidden="true"></i></span></summary><div class="acc-body grp-body">${body}</div></details>`;
 document.addEventListener('toggle', e=>{ const d=e.target; if(d?.dataset?.acc) S.accOpen[d.dataset.acc]=d.open; }, true);
 function bloqueFaqs(pref='f'){ const l=faqs(); return l.length ? l.map((f,i)=>`<details class="faq" data-acc="${pref}${i}" ${accAbierto(pref+i)}><summary>${esc(f.q)}</summary><p>${esc(f.a).replace(/\n/g,'<br>')}</p></details>`).join('') : '<p class="prep">Aún no hay preguntas.</p>'; }
 function bloqueInfo(abrirTarifas=false, conTarifas=true){
@@ -3006,19 +3023,19 @@ function vPanel(){
     return filaCli(c, est, ficha);
   }).join('');
   const av=S.centro?.aviso;
-  const herramientas=`<details class="acc" data-acc="ajMsg" ${accAbierto('ajMsg')}><summary><span class="sum"><span>Mensaje para todos y otros ajustes</span><small>${av?.texto?'aviso publicado':''}</small><i class="chev-acc" aria-hidden="true"></i></span></summary><div class="acc-body"><h3>Mensaje para todos los clientes</h3>
+  const herrMsg=`<details class="acc" data-acc="ajMsg" ${accAbierto('ajMsg')}><summary><span class="sum"><span>Mensaje para todos los clientes</span><small>${av?.texto?'publicado':''}</small><i class="chev-acc" aria-hidden="true"></i></span></summary><div class="acc-body">
     <p class="prep">Aparece arriba del menú de todos tus socios hasta que lo quites. Sirve para recordatorios, horarios o un empujón de ánimo.</p>
     ${av?.texto?`<div class="msg"><span class="eyebrow">Publicado el ${fmtFecha(av.fecha.slice(0,10),{day:'numeric',month:'long'})}</span><p>${esc(av.texto)}</p><div><button class="btn small ghost" id="quitarAviso">Quitar mensaje</button></div></div>`:''}
     ${plantillas('avisoTxt', PLANT_TODOS)}<textarea class="inp" id="avisoTxt" rows="3" placeholder="Por ejemplo: Esta semana toca revisión para casi todos. ¡Pesaos el jueves por la mañana y subid las medidas!"></textarea>
     <label class="consent"><input type="checkbox" id="avisoMail"> <span>Enviarlo también por correo a todos <em>(además de la notificación al móvil)</em></span></label>
-    <div><button class="btn small primary" id="publicarAviso">${av?.texto?'Sustituir mensaje':'Publicar mensaje'}</button></div>
-    <details><summary>Correos y notificaciones</summary>
-      <div class="stack"><p class="prep">Los recordatorios salen solos cada mañana: el día antes de cada revisión, si alguien se retrasa 2 días, un mensaje de ánimo a la semana a cada socio y el aviso de su comida libre. Pulsa para comprobar que todo funciona: te llegará un correo y, si tienes las notificaciones activadas en este móvil, un aviso.</p>
-      <div><button class="btn small" id="probarEnvios">Enviarme una prueba</button></div></div>
-    </details>
+    <div><button class="btn small primary" id="publicarAviso">${av?.texto?'Sustituir mensaje':'Publicar mensaje'}</button></div></div></details>
     ${bloqueAutoMsg()}
-    <details><summary>Marca y logo de la app</summary>
-      <div class="stack">
+    <details class="acc" data-acc="ajCorreos" ${accAbierto('ajCorreos')}><summary><span class="sum"><span>Probar correos y notificaciones</span><i class="chev-acc" aria-hidden="true"></i></span></summary>
+      <div class="acc-body"><p class="prep">Los recordatorios salen solos cada mañana: el día antes de cada revisión, si alguien se retrasa 2 días, un mensaje de ánimo a la semana a cada socio y el aviso de su comida libre. Pulsa para comprobar que todo funciona: te llegará un correo y, si tienes las notificaciones activadas en este móvil, un aviso.</p>
+      <div><button class="btn small" id="probarEnvios">Enviarme una prueba</button></div></div>
+    </details>`;
+  const herrCentro=`<details class="acc" data-acc="ajMarca" ${accAbierto('ajMarca')}><summary><span class="sum"><span>Marca y logo de la app</span><i class="chev-acc" aria-hidden="true"></i></span></summary>
+      <div class="acc-body">
         <div class="row" style="align-items:center;gap:14px"><span class="mark" style="width:56px;height:56px;border-radius:14px">${S.centro?.logo?.url?`<img src="${esc(S.centro.logo.url)}" alt="Logo actual">`:LOGO_MARK.replace('<svg','<svg style="height:38px;width:auto"')}</span><p class="prep">${S.centro?.logo?.url?'Estás usando un logo subido.':'Logo de Onlysport Center.'}</p></div>
         <div class="field"><label for="ceMarca">Nombre que se ve en la cabecera</label><input class="inp" id="ceMarca" value="${esc(S.centro?.marca||MARCA_DEF)}"></div>
         <div class="row"><button class="btn small" id="guardarMarca">Guardar nombre</button></div>
@@ -3026,8 +3043,8 @@ function vPanel(){
         ${S.centro?.logo?.url?`<div><button class="btn small ghost" id="logoDefecto">Volver al logo de Onlysport</button></div>`:''}`:''}
       </div>
     </details>
-    <details><summary>Datos del centro para la política de privacidad</summary>
-      <form class="stack" id="fCentro" novalidate>
+    <details class="acc" data-acc="ajCentro" ${accAbierto('ajCentro')}><summary><span class="sum"><span>Datos del centro para la privacidad</span><i class="chev-acc" aria-hidden="true"></i></span></summary>
+      <form class="acc-body" id="fCentro" novalidate>
         <div class="fgrid">
           <div class="field"><label for="ceNombre">Nombre o razón social</label><input class="inp" id="ceNombre" value="${esc(S.centro?.nombre||'')}"></div>
           <div class="field"><label for="ceNif">NIF / CIF</label><input class="inp" id="ceNif" value="${esc(S.centro?.nif||'')}"></div>
@@ -3037,7 +3054,7 @@ function vPanel(){
         </div>
         <div><button class="btn small primary">Guardar datos del centro</button></div>
       </form>
-    </details></div></details>`;
+    </details>`;
   const diasPrecios=diffDays(fechaPrecios(),hoy());
   const htmlClientes = `<div class="stack"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><span class="eyebrow">Panel del centro</span><button class="btn small ghost" data-vista="socio" title="Abre la app tal como la ve un socio (con tu cuenta)">Ver como socio</button></div><h1>Clientes</h1></div>
   ${verPrecios()&&diasPrecios>=14?`<div class="notice"><b>Toca revisar los precios de la compra</b><p>Hace ${diasPrecios} días que no los revisas.</p><div><button class="btn small" id="irPrecios">Revisar precios</button></div></div>`:''}
@@ -3046,22 +3063,19 @@ function vPanel(){
   <div class="filters" role="group" aria-label="Filtrar clientes">${FILTROS_P.filter(([k])=>k!=='prueba'||pruebaOn()||cuenta('prueba')).map(([k,l])=>`<button data-filtrop="${k}" aria-pressed="${f===k}">${l} · ${cuenta(k)}</button>`).join('')}</div>
   <div class="buscador"><input class="inp" id="buscarCli" type="search" placeholder="Buscar socio por nombre o correo" autocomplete="off" value="${esc(S.buscar||'')}" aria-label="Buscar socio"><span id="cliCuenta" class="meta"></span></div>
   ${cs.length?`<div class="cli-list">${tarjetas}</div><button type="button" class="btn" id="cliMas" hidden style="align-self:center">Ver más</button><div class="panel" id="cliVacio" hidden><p class="prep">Ningún socio con ese nombre o correo.</p></div>`:`<div class="panel"><h3>${todos.length?'Ningún cliente en este filtro':'Todavía no hay clientes'}</h3><p class="prep">${todos.length?'Prueba con otro filtro.':'Cuando alguien se registre aparecerá aquí como pendiente. Activa su prueba gratuita o registra su pago. Puedes registrarte tú mismo en la pestaña Mi cuenta para probar todo el recorrido.'}</p></div>`}`;
-  return S.tab!=='ajustes' ? htmlClientes : `<div class="stack"><span class="eyebrow">Panel del centro</span><h1>Ajustes de la app</h1><p class="lead">Precios, revisiones, tarifas, preguntas frecuentes, mensajes para todos y datos del centro.</p></div>
-  <div class="info-acc">
-  ${(()=>{ const dias=diffDays(fechaPrecios(),hoy()); const ab=S.accOpen.ajPrecios;
-    const porSec={}; for(const [k,z] of Object.entries(ING)) (porSec[z.s] ||= []).push([k,z]);
-    return `<details class="acc" data-acc="ajPrecios" ${ab?'open':''}><summary><span class="sum"><span>Precios de los productos</span><small${verPrecios()&&dias>=14?' style="color:var(--saffron);font-weight:700"':''}>${verPrecios()?`revisados hace ${dias} ${dias===1?'día':'días'}`:'ocultos a los socios'}</small><i class="chev-acc" aria-hidden="true"></i></span></summary><div class="acc-body">
-      ${verPrecios()&&dias>=14?`<div class="notice"><b>Toca revisar los precios</b><p>Hace ${dias} días que no los revisas. Compara con tu Mercadona y cambia los que hayan subido o bajado. Si están bien, marca que los has revisado.</p></div>`:''}
-      <label class="consent"><input type="checkbox" id="togPrecios" ${verPrecios()?'checked':''}> <span><b>Mostrar precios en la lista de la compra</b> <em>(${verPrecios()?'ahora los socios ven el gasto aproximado':'ahora los socios solo ven qué comprar y cuánto, sin euros'})</em></span></label>
-      <p class="prep">Precio de cada envase, o el precio por kilo en lo que se compra a granel. Solo se usan si los precios están visibles.</p>
-      <form class="stack" id="fPrecios" novalidate>
-      ${ORDEN_S.filter(sec=>porSec[sec]).map(sec=>`<div class="precios-sec"><span class="eyebrow">${SECC[sec]}</span>${porSec[sec].sort((a,b)=>a[1].n.localeCompare(b[1].n,'es')).map(([k,z])=>`<label class="precio-row" for="pr_${k}"><span>${esc(z.n)}<small>${z.kg?'por kilo':esc(z.pd)}${S.centro?.precios?.[k]!=null&&S.centro.precios[k]!==z.pr?' · cambiado':''}</small></span><span class="unit"><input class="inp num" id="pr_${k}" data-precio="${k}" inputmode="decimal" value="${precioDe(k).toFixed(2).replace('.',',')}"><span>${z.kg?'€/kg':'€'}</span></span></label>`).join('')}</div>`).join('')}
-      <p class="err" id="prErr"></p>
-      <div class="row"><button class="btn small primary">Guardar precios</button><button type="button" class="btn small" id="preciosOk">Están bien, marcar como revisados</button></div>
-      </form></div></details>`; })()}
-  <details class="acc" data-acc="ajFrec" ${accAbierto('ajFrec')}><summary><span class="sum"><span>Frecuencia de las revisiones</span><small>${PERIODOS[periodoCentro()]}</small><i class="chev-acc" aria-hidden="true"></i></span></summary><div class="acc-body">
-    <p class="prep">Cada cuánto se pesan y se miden tus socios. El menú y la lista de la compra duran ese tiempo. Se aplica a partir de la próxima revisión de cada uno. En la ficha de cada socio puedes ponerle una frecuencia distinta.</p>
-    <div class="filters" role="group" aria-label="Frecuencia">${[1,2,3,4].map(n=>`<button data-periodog="${n}" aria-pressed="${periodoCentro()===n}">${n===1?'Cada semana':`Cada ${n} semanas`}</button>`).join('')}</div>
+  return S.tab!=='ajustes' ? htmlClientes : `<div class="stack"><span class="eyebrow">Panel del centro</span><h1>Ajustes de la app</h1><p class="lead">Toca un apartado para abrirlo. Dentro, cada opción se guarda por separado, como siempre.</p></div>
+  <div class="info-acc aj-grupos">
+  ${grupoAj('gMsg','msg','Mensajes y avisos', av?.texto?'Hay un mensaje publicado para todos':'Mensaje para todos, automáticos y prueba de envíos', herrMsg)}
+  ${grupoAj('gSocios','socios','Socios, tarifas y oferta', `${S.socios?.size!=null?S.socios.size+' socios en la lista · ':''}${tarifas().length} ${tarifas().length===1?'tarifa':'tarifas'} · oferta ${oferta().activa?'activa':'desactivada'}`, `
+  <details class="acc" data-acc="ajSocios" ${accAbierto('ajSocios')}><summary><span class="sum"><span>Socios del centro</span><small>${S.socios===null?'falta preparar Supabase':S.socios===undefined?'cargando…':`${S.socios.size} ${S.socios.size===1?'correo':'correos'} · prueba automática`}</small><i class="chev-acc" aria-hidden="true"></i></span></summary><div class="acc-body">
+    <p class="prep">Pega aquí los correos de tus socios, sacados del programa de reservas. Si alguien se registra en la app con uno de estos correos, su prueba gratis${pruebaOn()?` de ${diasPrueba()} días`:''} se activa sola, sin que tengas que hacer nada. Solo una vez por correo: si ya la usó, no se le vuelve a dar (tú sí puedes dársela desde su ficha). Los que no estén en la lista te salen en Pendientes, con el cuestionario ya hecho.</p>
+    ${S.centro?.socioGratisHasta?`<div class="notice"><b>Menús gratis para socios: del ${fmtFecha(S.centro.socioGratisDesde,{day:'numeric',month:'long'})} al ${fmtFecha(S.centro.socioGratisHasta,{day:'numeric',month:'long',year:'numeric'})}</b><p>En esas fechas, quien entre con un correo de esta lista tiene el menú completo gratis hasta el ${fmtFecha(S.centro.socioGratisHasta,{day:'numeric',month:'long'})} (aunque ya tuviera cuenta o se le hubiera acabado la prueba). A quien paga menús aparte no se le toca el plan: los días pagados que caían en estas fechas se le pasan detrás. Después, el menú va con la «cuota + menú» de reservas.</p></div>`:''}
+    ${!pruebaOn()?'<div class="notice"><b>La prueba gratis está desactivada</b><p>Mientras esté desactivada en Tarifas, no se activa sola para nadie.</p></div>':''}
+    ${S.socios===null?'<div class="notice"><b>Falta un paso en Supabase</b><p>Pega el archivo 4-socios-prueba-automatica.sql en Supabase → SQL Editor → Run, y vuelve a abrir esta página.</p></div>':''}
+    <div class="field"><label for="socLista">Correos de socios</label><textarea class="inp" id="socLista" rows="6" placeholder="Pega aquí la columna de correos (o la tabla entera: la app saca los correos sola)"></textarea><span class="hint" id="socCuenta">Puedes pegar una lista, una columna de Excel o la tabla entera.</span></div>
+    <p class="err" id="socErr"></p>
+    <div class="row"><button type="button" class="btn small primary" id="socAdd">Añadir a la lista</button><button type="button" class="btn small ghost" id="socRep">Sustituir la lista entera</button>${S.socios?.size?`<button type="button" class="btn small ghost" id="socVer">${S.socVer?'Ocultar':'Ver'} la lista</button>`:''}</div>
+    ${S.socVer&&S.socios?.size?`<p class="fine" style="word-break:break-all">${[...S.socios].sort().map(esc).join(' · ')}</p>`:''}
   </div></details>
   <details class="acc" data-acc="ajTar" ${accAbierto('ajTar')}><summary><span class="sum"><span>Tarifas</span><small>${tarifas().length} ${tarifas().length===1?'tarifa':'tarifas'} · ${pruebaOn()?diasPrueba()+' días de prueba':'sin prueba gratis'}</small><i class="chev-acc" aria-hidden="true"></i></span></summary><div class="acc-body">
     <p class="prep">Las ven tus socios al registrarse y en la app. Puedes cambiar el nombre, la duración y el precio, añadir tarifas o quitarlas. Quitar una tarifa no afecta a quien ya la tiene pagada.</p>
@@ -3075,16 +3089,6 @@ function vPanel(){
       <div class="field" id="tDiasBox" ${pruebaOn()?'':'hidden'}><label for="tDias">Días de prueba gratuita</label><div class="unit"><input class="inp num" id="tDias" inputmode="numeric" value="${diasPrueba()}"><span>días</span></div></div>
       <p class="err" id="tErr"></p><div><button class="btn small primary">Guardar tarifas</button></div>
     </form></div></details>
-  <details class="acc" data-acc="ajSocios" ${accAbierto('ajSocios')}><summary><span class="sum"><span>Socios del centro</span><small>${S.socios===null?'falta preparar Supabase':S.socios===undefined?'cargando…':`${S.socios.size} ${S.socios.size===1?'correo':'correos'} · prueba automática`}</small><i class="chev-acc" aria-hidden="true"></i></span></summary><div class="acc-body">
-    <p class="prep">Pega aquí los correos de tus socios, sacados del programa de reservas. Si alguien se registra en la app con uno de estos correos, su prueba gratis${pruebaOn()?` de ${diasPrueba()} días`:''} se activa sola, sin que tengas que hacer nada. Solo una vez por correo: si ya la usó, no se le vuelve a dar (tú sí puedes dársela desde su ficha). Los que no estén en la lista te salen en Pendientes, con el cuestionario ya hecho.</p>
-    ${S.centro?.socioGratisHasta?`<div class="notice"><b>Menús gratis para socios: del ${fmtFecha(S.centro.socioGratisDesde,{day:'numeric',month:'long'})} al ${fmtFecha(S.centro.socioGratisHasta,{day:'numeric',month:'long',year:'numeric'})}</b><p>En esas fechas, quien entre con un correo de esta lista tiene el menú completo gratis hasta el ${fmtFecha(S.centro.socioGratisHasta,{day:'numeric',month:'long'})} (aunque ya tuviera cuenta o se le hubiera acabado la prueba). A quien paga menús aparte no se le toca el plan: los días pagados que caían en estas fechas se le pasan detrás. Después, el menú va con la «cuota + menú» de reservas.</p></div>`:''}
-    ${!pruebaOn()?'<div class="notice"><b>La prueba gratis está desactivada</b><p>Mientras esté desactivada en Tarifas, no se activa sola para nadie.</p></div>':''}
-    ${S.socios===null?'<div class="notice"><b>Falta un paso en Supabase</b><p>Pega el archivo 4-socios-prueba-automatica.sql en Supabase → SQL Editor → Run, y vuelve a abrir esta página.</p></div>':''}
-    <div class="field"><label for="socLista">Correos de socios</label><textarea class="inp" id="socLista" rows="6" placeholder="Pega aquí la columna de correos (o la tabla entera: la app saca los correos sola)"></textarea><span class="hint" id="socCuenta">Puedes pegar una lista, una columna de Excel o la tabla entera.</span></div>
-    <p class="err" id="socErr"></p>
-    <div class="row"><button type="button" class="btn small primary" id="socAdd">Añadir a la lista</button><button type="button" class="btn small ghost" id="socRep">Sustituir la lista entera</button>${S.socios?.size?`<button type="button" class="btn small ghost" id="socVer">${S.socVer?'Ocultar':'Ver'} la lista</button>`:''}</div>
-    ${S.socVer&&S.socios?.size?`<p class="fine" style="word-break:break-all">${[...S.socios].sort().map(esc).join(' · ')}</p>`:''}
-  </div></details>
   <details class="acc" data-acc="ajOferta" ${accAbierto('ajOferta')}><summary><span class="sum"><span>Oferta de lanzamiento</span><small>${oferta().activa?(ofertaQuedan()?`activa · quedan ${ofertaQuedan()}`:'agotada'):'desactivada'}</small><i class="chev-acc" aria-hidden="true"></i></span></summary><div class="acc-body">
     <p class="prep">Sale destacada a los socios nuevos al registrarse y en las tarifas, con las plazas que quedan. Cada vez que registras un pago de la oferta se descuenta una plaza (y se devuelve si deshaces ese pago). Al agotarse, desaparece sola.</p>
     <div class="oferta-card">${ofertaHtml()}</div>
@@ -3097,6 +3101,26 @@ function vPanel(){
         <div class="field"><label for="ofUsadas">Plazas ya ocupadas</label><input class="inp num" id="ofUsadas" inputmode="numeric" value="${esc(oferta().usadas)}"></div></div>
       <p class="err" id="ofErr"></p><div><button class="btn small primary">Guardar oferta</button></div>
     </form></div></details>
+  `)}
+  ${grupoAj('gMenus','menus','Menús y lista de la compra', `Revisiones: ${PERIODOS[periodoCentro()].toLowerCase()} · precios ${verPrecios()?'visibles':'ocultos'}`, `
+  <details class="acc" data-acc="ajFrec" ${accAbierto('ajFrec')}><summary><span class="sum"><span>Frecuencia de las revisiones</span><small>${PERIODOS[periodoCentro()]}</small><i class="chev-acc" aria-hidden="true"></i></span></summary><div class="acc-body">
+    <p class="prep">Cada cuánto se pesan y se miden tus socios. El menú y la lista de la compra duran ese tiempo. Se aplica a partir de la próxima revisión de cada uno. En la ficha de cada socio puedes ponerle una frecuencia distinta.</p>
+    <div class="filters" role="group" aria-label="Frecuencia">${[1,2,3,4].map(n=>`<button data-periodog="${n}" aria-pressed="${periodoCentro()===n}">${n===1?'Cada semana':`Cada ${n} semanas`}</button>`).join('')}</div>
+  </div></details>
+  ${(()=>{ const dias=diffDays(fechaPrecios(),hoy()); const ab=S.accOpen.ajPrecios;
+    const porSec={}; for(const [k,z] of Object.entries(ING)) (porSec[z.s] ||= []).push([k,z]);
+    return `<details class="acc" data-acc="ajPrecios" ${ab?'open':''}><summary><span class="sum"><span>Precios de los productos</span><small${verPrecios()&&dias>=14?' style="color:var(--saffron);font-weight:700"':''}>${verPrecios()?`revisados hace ${dias} ${dias===1?'día':'días'}`:'ocultos a los socios'}</small><i class="chev-acc" aria-hidden="true"></i></span></summary><div class="acc-body">
+      ${verPrecios()&&dias>=14?`<div class="notice"><b>Toca revisar los precios</b><p>Hace ${dias} días que no los revisas. Compara con tu Mercadona y cambia los que hayan subido o bajado. Si están bien, marca que los has revisado.</p></div>`:''}
+      <label class="consent"><input type="checkbox" id="togPrecios" ${verPrecios()?'checked':''}> <span><b>Mostrar precios en la lista de la compra</b> <em>(${verPrecios()?'ahora los socios ven el gasto aproximado':'ahora los socios solo ven qué comprar y cuánto, sin euros'})</em></span></label>
+      <p class="prep">Precio de cada envase, o el precio por kilo en lo que se compra a granel. Solo se usan si los precios están visibles.</p>
+      <form class="stack" id="fPrecios" novalidate>
+      ${ORDEN_S.filter(sec=>porSec[sec]).map(sec=>`<div class="precios-sec"><span class="eyebrow">${SECC[sec]}</span>${porSec[sec].sort((a,b)=>a[1].n.localeCompare(b[1].n,'es')).map(([k,z])=>`<label class="precio-row" for="pr_${k}"><span>${esc(z.n)}<small>${z.kg?'por kilo':esc(z.pd)}${S.centro?.precios?.[k]!=null&&S.centro.precios[k]!==z.pr?' · cambiado':''}</small></span><span class="unit"><input class="inp num" id="pr_${k}" data-precio="${k}" inputmode="decimal" value="${precioDe(k).toFixed(2).replace('.',',')}"><span>${z.kg?'€/kg':'€'}</span></span></label>`).join('')}</div>`).join('')}
+      <p class="err" id="prErr"></p>
+      <div class="row"><button class="btn small primary">Guardar precios</button><button type="button" class="btn small" id="preciosOk">Están bien, marcar como revisados</button></div>
+      </form></div></details>`; })()}
+  `)}
+  ${grupoAj('gAsis','asis','Asistente y preguntas', `Asistente ${asistenteOn()?'activado':'desactivado'} · ${faqs().length} preguntas frecuentes`, `
+  ${bloqueIA()}
   <details class="acc" data-acc="ajFaq" ${accAbierto('ajFaq')}><summary><span class="sum"><span>Preguntas frecuentes</span><small>${faqs().length}</small><i class="chev-acc" aria-hidden="true"></i></span></summary><div class="acc-body">
     <p class="prep">Salen en la pantalla de entrada, en la de espera y en Mis datos. Añade, cambia o quita las que quieras.</p>
     <form class="stack" id="fFaqs" novalidate>
@@ -3104,8 +3128,8 @@ function vPanel(){
         <input class="inp" id="fq_${i}" value="${esc(q.q)}" placeholder="Pregunta"><textarea class="inp" id="fa_${i}" rows="3" placeholder="Respuesta">${esc(q.a)}</textarea></div>`).join('')}
       <div class="row"><button type="button" class="btn small" id="faqAdd">Añadir pregunta</button><button class="btn small primary">Guardar preguntas</button></div>
     </form></div></details>
-  ${bloqueIA()}
-  ${herramientas}
+  `)}
+  ${grupoAj('gCentro','centro','Centro y logo', 'Nombre de la cabecera, logo y datos para la privacidad', herrCentro)}
   </div>`;
 }
 function cliPorId(id){ return S.clientes.find(c=>c.id===id); }
@@ -3423,7 +3447,7 @@ document.addEventListener('click', async e=>{
   if(t.dataset.rapido){ t.disabled=true; await platoRapido(t.dataset.rapido); return; }
   if(t.dataset.go){ S.tab=t.dataset.go; S.medForm=true; render(); irArriba(); return; }
   if(t.dataset.dia!==undefined){ S.dia=+t.dataset.dia; render(); return; }
-  if(t.id==='irPrecios'){ S.accOpen.ajPrecios=true; S.tab='ajustes'; render(); document.querySelector('[data-acc="ajPrecios"]')?.scrollIntoView({behavior:'smooth'}); return; }
+  if(t.id==='irPrecios'){ S.accOpen.ajPrecios=true; S.accOpen.gMenus=true; S.tab='ajustes'; render(); document.querySelector('[data-acc="ajPrecios"]')?.scrollIntoView({behavior:'smooth'}); return; }
   if(t.id==='preciosOk'){ t.disabled=true; await guardarCentro({preciosFecha:hoy()},'Precios marcados como revisados'); return; }
   if(t.id==='socVer'){ S.socVer=!S.socVer; render(); return; }
   if(t.id==='socAdd' || t.id==='socRep'){
