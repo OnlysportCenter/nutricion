@@ -676,6 +676,8 @@ body.sin-bnav .toast{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
   .dia-hero .macros{grid-template-columns:repeat(2,minmax(0,1fr))}
   .dia-hero .macros>div:nth-child(-n+2){grid-column:auto}
 }
+/* Admin viendo la app como socio: barra fina arriba */
+.ver-socio{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px 8px 14px;margin-bottom:12px;border-radius:12px;background:var(--saffron-soft);border:1px solid var(--saffron);font-size:.9rem}
 /* Instalar la app, logros y plantillas de mensajes */
 .inst h1{margin:0}
 .inst-pasos{margin:0;padding-left:22px;line-height:1.65}
@@ -1395,7 +1397,7 @@ function evaluarRevision(cli, nueva){
 
 /* ===================== ESTADO Y DATOS ===================== */
 const S = { status:'loading', auth:'login', session:null, email:'', pushKey:null, db:null, user:null, uid:null, admin:false, owner:false, writable:null,
-  cli:undefined, aprob:undefined, centro:{}, borrar:null, borrarYo:false, clientes:[], aprobs:{}, tab:null, dia:null, semana:0, wizard:null, wstep:0, medForm:false, editPerfil:false, err:'' };
+  cli:undefined, aprob:undefined, verSocio:false, centro:{}, borrar:null, borrarYo:false, clientes:[], aprobs:{}, tab:null, dia:null, semana:0, wizard:null, wstep:0, medForm:false, editPerfil:false, err:'' };
 let pendingRender=false;
 function scheduleRender(){ const a=document.activeElement; if(a && $('#main').contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && !['checkbox','radio'].includes(a.type)){ pendingRender=true; return; } render(); }
 document.addEventListener('focusout',()=>{ if(pendingRender){ setTimeout(()=>{ const a=document.activeElement; if(!(a && $('#main').contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName) && !['checkbox','radio'].includes(a.type))){ pendingRender=false; render(); } },0); } });
@@ -1473,7 +1475,7 @@ async function init(){
   sb.from('config').select('id,data').then(({data})=>{ for(const r of (data||[])){ if(r.id==='centro') S.centro=r.data||{}; if(r.id==='push') S.pushKey=r.data?.publicKey; } scheduleRender(); });
   sb.auth.onAuthStateChange((ev, session)=>{
     if(ev==='PASSWORD_RECOVERY'){ S.status='auth'; S.auth='nueva'; render(); return; }
-    if(ev==='SIGNED_OUT'){ limpiarSubs(); Object.assign(S,{session:null, uid:null, cli:undefined, aprob:undefined, admin:false, autoHecho:false, socioHecho:false, estrenando:false, socios:undefined, clientes:[], aprobs:{}, tab:null, status:'auth', auth:'login'}); render(); return; }
+    if(ev==='SIGNED_OUT'){ limpiarSubs(); Object.assign(S,{session:null, uid:null, cli:undefined, aprob:undefined, admin:false, verSocio:false, autoHecho:false, socioHecho:false, estrenando:false, socios:undefined, clientes:[], aprobs:{}, tab:null, status:'auth', auth:'login'}); render(); return; }
     if(session && session.user?.id!==S.uid && S.auth!=='nueva') arrancar(session);
   });
   const {data:{session}} = await sb.auth.getSession();
@@ -1485,6 +1487,8 @@ async function arrancar(session){
   limpiarSubs();
   S.session=session; S.uid=session.user.id; S.email=session.user.email; S.cli=undefined; S.aprob=undefined; S.autoHecho=false; S.socioHecho=false; S.estrenando=false;
   const {data:adm} = await sb.rpc('is_admin'); S.admin=!!adm; S.owner=S.admin; S.writable=true; S.assets=S.admin;
+  S.verSocio = S.admin && sesGet(VER_SOCIO)==='1';
+  try{ if(S.admin) localStorage.setItem(ES_ADMIN,'1'); }catch{}
   S.status='ready';
   // Ficha creada al confirmar el correo: se rellena con los datos del registro
   const meta=session.user.user_metadata||{};
@@ -1671,9 +1675,17 @@ const ICO_ANADIR='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" st
 const PUNTOS='<b style="font-size:17px;line-height:0">⋮</b>';
 const chromeIntent=()=>`intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(location.href)};end`;
 const sesGet=k=>{ try{ return sessionStorage.getItem(k); }catch{ return null; } };
+/* ---------- Panel de gestión aparte (como en Reservas: misma página, vista según el rol) ----------
+   El administrador entra directo al panel (Clientes, Ajustes, Web), sin las pestañas, avisos ni pantallas del socio.
+   «Ver como socio» enseña la app de socio tal cual (solo en esta sesión). La seguridad sigue siendo la de Supabase (RLS). */
+const VER_SOCIO='menus-admin-ver-socio', ES_ADMIN='menus-es-admin';
+const vistaAdmin=()=>!!S.admin && !S.verSocio;
+const adminEnEsteEquipo=()=>{ try{ return localStorage.getItem(ES_ADMIN)==='1'; }catch{ return false; } };
+function cambiarVista(socio){ S.verSocio=!!socio; try{ socio?sessionStorage.setItem(VER_SOCIO,'1'):sessionStorage.removeItem(VER_SOCIO); }catch{} S.tab=null; S.mas=false; S.wizard=null; S.medForm=false; S.editPerfil=false; S.nevera=false; render(); irArriba(); }
+const barraVerSocio=()=>S.admin&&S.verSocio?`<div class="ver-socio" role="status"><span><b>Vista de socio</b> · con tu ficha</span><button class="btn small primary" data-vista="admin">Volver al panel</button></div>`:'';
 window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); INST.prompt=e; scheduleRender(); });
 window.addEventListener('appinstalled', ()=>{ INST.hecha=true; INST.prompt=null; scheduleRender(); });
-const pedirInstalar=()=>esMovil() && !instalada() && !sesGet(SKIP_INST);
+const pedirInstalar=()=>esMovil() && !instalada() && !sesGet(SKIP_INST) && !adminEnEsteEquipo();
 function comoInstalar(){
   if(INST.hecha) return `<div class="inst-ok"><b>¡Instalada!</b> Cierra el navegador y abre <b>Menús</b> desde tu pantalla de inicio. Entra allí con tu correo.</div>`;
   if(esIOS){
@@ -1706,10 +1718,10 @@ function pantallaInstalar(){
     <button class="btn ghost small" data-inst="saltar">Prefiero usarla en el navegador</button>
     ${esIOS?'<p class="fine">En iPhone, el navegador y la app instalada no comparten la sesión: si entras aquí, tendrás que volver a entrar desde el icono.</p>':''}</div>`;
 }
-const avisoInstalar=()=>esMovil()&&!instalada()?`<div class="inst-hint">¿La vas a instalar? Hazlo <b>antes</b> de entrar. <button class="linkbtn" data-inst="ver">Ver cómo</button></div>`:'';
+const avisoInstalar=()=>esMovil()&&!instalada()&&!adminEnEsteEquipo()?`<div class="inst-hint">¿La vas a instalar? Hazlo <b>antes</b> de entrar. <button class="linkbtn" data-inst="ver">Ver cómo</button></div>`:'';
 function instalarLuego(){ try{ const t=+(localStorage.getItem(CARD_INST)||0); return t && Date.now()-t<7*86400000; }catch{ return false; } }
 function tarjetaInstalar(){
-  if(!S.cli || !esMovil() || instalada() || instalarLuego()) return '';
+  if(!S.cli || vistaAdmin() || !esMovil() || instalada() || instalarLuego()) return '';
   return `<div class="notice inst-card"><b>Instala la app en tu pantalla de inicio</b>
     <p>Se abre como una app y te llegan los avisos. ${esIOS?'En iPhone tendrás que poner tu correo una vez más al abrirla desde el icono.':'Si al abrirla te pide el correo, entra una vez más y ya no te lo volverá a pedir.'} ¿Ya la tienes? Ábrela desde el icono.</p>
     ${INST.prompt?comoInstalar():`<details class="inst-det"><summary>Ver cómo se instala</summary>${comoInstalar()}</details>`}<div><button class="btn ghost small" data-inst="luego">Ahora no</button></div></div>`;
@@ -2018,11 +2030,11 @@ async function autoPrueba(){
     if(data?.ok){ refrescar('aprobaciones'); toast(`Eres socio del centro: tienes ${data.dias} días de prueba gratis`); } }catch{}
 }
 function tabsDisponibles(){
+  if(vistaAdmin()) return [['panel','Clientes'],['ajustes','Ajustes'],['web','Web']];
   const t=[];
   if(clienteActivo() && S.cli.perfil && S.cli.plan) t.push(['menu','Mi menú'],['compra','Lista de la compra'],...(asistenteVisible()?[['asistente','Asistente']]:[]),['progreso','Progreso'],['dulces','Dulces'],['fuera','Comer fuera'],['faq','Preguntas'],['perfil','Mis datos']);
   else if(enPrevia()) t.push(['menu','Mi menú'],['inicio',acceso(miAprob()).k==='pend'?'Activar':'Renovar'],['compra','Lista de la compra'],['progreso','Progreso'],['dulces','Dulces'],['fuera','Comer fuera'],['faq','Preguntas'],['perfil','Mis datos']);
   else t.push(['inicio', S.admin && !S.cli ? 'Mi cuenta' : 'Inicio']);
-  if(S.admin) t.push(['panel','Clientes'],['ajustes','Ajustes'],['web','Web']);
   return t;
 }
 function pintarMarca(){
@@ -2080,15 +2092,15 @@ function render(){
     return;
   }
   if(S.cli===undefined || S.aprob===undefined){ pintarNav([],0); main.innerHTML='<div class="empty">Cargando tu plan…</div>'; return; }
-  if(S.cli && consOk(S.cli) && !S.socioHecho) accesoSocio();   // y, si no le toca, la prueba automática de siempre
-  if(clienteActivo() && S.cli.plan && S.cli.planPrevio && !S.estrenando){ S.estrenando=true; estrenarPlan(); }
+  if(!vistaAdmin() && S.cli && consOk(S.cli) && !S.socioHecho) accesoSocio();   // y, si no le toca, la prueba automática de siempre
+  if(!vistaAdmin() && clienteActivo() && S.cli.plan && S.cli.planPrevio && !S.estrenando){ S.estrenando=true; estrenarPlan(); }
   const list=tabsDisponibles();
-  if(!S.tab || !list.some(([k])=>k===S.tab)) S.tab = (S.admin && !clienteActivo()) ? 'panel' : list[0][0];
+  if(!S.tab || !list.some(([k])=>k===S.tab)) S.tab = list[0][0];
   const pend = S.clientes.filter(c=>!aprobValida(S.aprobs[c.id],c) || c.renovacion).length;
   tabs.innerHTML=''; pintarNav(list, pend);
-  $('#who').textContent = S.cli ? (S.cli.nombre+' '+S.cli.apellidos) : (S.admin?'Administración del centro':'');
+  $('#who').textContent = vistaAdmin() ? 'Administración del centro' : S.cli ? (S.cli.nombre+' '+S.cli.apellidos) : '';
   const v = {inicio:vInicio, menu:vMenu, compra:vCompra, dulces:vDulces, fuera:vFuera, progreso:vProgreso, perfil:vPerfil, panel:vPanel, ajustes:vPanel, web:vWeb, asistente:vAsistente, faq:vFaq}[S.tab];
-  main.innerHTML = (['menu','inicio'].includes(S.tab)?tarjetaInstalar():'') + ((enPrevia() && PREVIA_BORROSA.includes(S.tab)) ? borroso(v()) : v());
+  main.innerHTML = barraVerSocio() + (['menu','inicio'].includes(S.tab)?tarjetaInstalar():'') + ((enPrevia() && PREVIA_BORROSA.includes(S.tab)) ? borroso(v()) : v());
   after();
 }
 
@@ -2115,7 +2127,7 @@ function vRegistro(){
     <p class="err" id="rErr"></p>
     <div class="cta-row"><button class="btn primary">Guardar y seguir</button></div>
   </form>
-  ${S.admin?`<p class="fine">Estás viendo la app como administrador. Puedes registrarte tú también para probarla como cliente, o ir a la pestaña Clientes.</p>`:''}`;
+  ${S.admin?`<p class="fine">Estás viendo la app como administrador. Puedes registrarte tú también para probarla como cliente, o volver al panel.</p>`:''}`;
 }
 const PRIV_VER='2026-11';
 const consOk=c=>!!(c && c.privacidad && c.privacidad.apto===true);
@@ -2174,7 +2186,7 @@ function vPendiente(){
     <div><span class="eyebrow">Correo</span><p style="word-break:break-all">${esc(S.cli.email)}</p></div>
     <div><span class="eyebrow">Alta</span><p>${fmtFecha(S.cli.creado.slice(0,10))}</p></div>
   </div>${bloqueBorrarYo()}</div>
-  ${S.admin?`<div class="notice ok"><b>Eres administrador</b><p>Ve a la pestaña Clientes y ${pruebaOn()?'actívate la prueba o un plan':'regístrate un pago'} para ver la app completa.</p></div>`:''}`;
+  ${S.admin?`<div class="notice ok"><b>Eres administrador</b><p>Vuelve al panel, busca tu ficha en Clientes y ${pruebaOn()?'actívate la prueba o un plan':'regístrate un pago'} para ver la app completa.</p></div>`:''}`;
 }
 
 function mediaCampos(){
@@ -3027,7 +3039,7 @@ function vPanel(){
       </form>
     </details></div></details>`;
   const diasPrecios=diffDays(fechaPrecios(),hoy());
-  const htmlClientes = `<div class="stack"><span class="eyebrow">Panel del centro</span><h1>Clientes</h1></div>
+  const htmlClientes = `<div class="stack"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><span class="eyebrow">Panel del centro</span><button class="btn small ghost" data-vista="socio" title="Abre la app tal como la ve un socio (con tu cuenta)">Ver como socio</button></div><h1>Clientes</h1></div>
   ${verPrecios()&&diasPrecios>=14?`<div class="notice"><b>Toca revisar los precios de la compra</b><p>Hace ${diasPrecios} días que no los revisas.</p><div><button class="btn small" id="irPrecios">Revisar precios</button></div></div>`:''}
   ${(()=>{ const n=todos.filter(c=>c.renovacion).length; return n?`<div class="notice ok"><b>${n===1?'1 socio quiere renovar':n+' socios quieren renovar'}</b><p>Te han avisado desde la app. Cuando cobres, registra el pago en su ficha.</p><div><button class="btn small" data-filtrop="renovar">Verlos</button></div></div>`:''; })()}
   <div class="kpis three"><div class="kpi"><span>Pendientes</span><b class="num">${nPend}</b></div><div class="kpi"><span>Con acceso</span><b class="num">${nAct}</b></div><div class="kpi"><span>Total</span><b class="num">${todos.length}</b></div></div>
@@ -3399,6 +3411,7 @@ document.addEventListener('click', async e=>{
   if(t.id==='desactivarAvisos'){ t.disabled=true; await desactivarAvisos(); return; }
   if(t.id==='probarEnvios'){ t.disabled=true; const r=await llamarFuncion({tipo:'prueba'}); t.disabled=false; toast(r.error?'No se ha podido probar: '+r.error : `Correo: ${r.correo?'enviado a tu Gmail':'NO enviado (revisa GMAIL_USER y la contraseña de aplicación)'} · Notificaciones: ${r.push||0}`); return; }
   if(t.id==='masBtn'){ S.mas=!S.mas; render(); return; }
+  if(t.dataset.vista){ cambiarVista(t.dataset.vista==='socio'); return; }
   if(t.dataset.tab){ S.mas=false; S.tab=t.dataset.tab; S.medForm=false; S.editPerfil=false; S.wizard=null; S.nevera=false; render(); irArriba(); return; }
   if(t.dataset.nevera){ S.nevera=true; S.nevGen=false; render(); irArriba(); return; }
   if(t.dataset.nevcerrar){ S.nevera=false; render(); irArriba(); return; }
