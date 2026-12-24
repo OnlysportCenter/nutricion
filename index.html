@@ -676,6 +676,19 @@ body.sin-bnav .toast{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
   .dia-hero .macros{grid-template-columns:repeat(2,minmax(0,1fr))}
   .dia-hero .macros>div:nth-child(-n+2){grid-column:auto}
 }
+/* App instalada en el móvil: la página no se mueve (como en Reservas) */
+/* En el iPhone, con la app instalada, el rebote movía la página entera y salía un hueco encima de la cabecera.
+   Ahora la cabecera y la barra de abajo se quedan quietas y solo se desplaza el contenido de en medio.
+   Solo dentro de la app (la pantalla de entrada sigue como siempre, por el teclado) y no en el navegador ni en el PC. */
+@media (display-mode: standalone){ html,body{overscroll-behavior-y:none} }
+html.standalone,html.standalone body{overscroll-behavior-y:none}
+@media (max-width:899px){
+  html.standalone.en-app,html.standalone.en-app body{height:100%;overflow:hidden}
+  html.standalone.en-app body{position:fixed;inset:0;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);box-sizing:border-box}
+  html.standalone.en-app .top{position:relative;top:auto;flex:none}
+  html.standalone.en-app body>main{flex:1 1 auto;min-height:0;width:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  html.standalone.en-app .compra-prog{top:8px}
+}
 /* Ajustes del admin: apartados desplegables */
 .acc.grp>summary{padding:14px 14px;min-height:64px;display:flex;align-items:center}
 .acc.grp>summary .gico{flex:0 0 40px;width:40px;height:40px;border-radius:12px;background:var(--saffron-soft);color:var(--saffron);display:grid;place-items:center}
@@ -1621,6 +1634,23 @@ async function enviarAuth(f, btn){
 /* ---------- Notificaciones en el móvil ---------- */
 const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
 const instalada = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone===true;
+if(instalada()) document.documentElement.classList.add('standalone');
+// Dónde se desplaza la pantalla: en la app instalada del móvil, dentro de <main> (la página no se mueve); si no, la página.
+function scrollBox(){ const m=document.querySelector('body>main'); return m && getComputedStyle(m).overflowY==='auto' ? m : null; }
+// Si el teclado o el rebote dejan la página desplazada en la app instalada, se vuelve a poner en su sitio
+(function(){ let t=0, tocando=false;
+  const fijar=()=>{ if(tocando || !scrollBox()) return; if(document.activeElement?.matches?.('input,textarea,select')) return; if(window.scrollY){ window.scrollTo(0,1); window.scrollTo(0,0); } };
+  const luego=(ms=250)=>{ clearTimeout(t); t=setTimeout(fijar,ms); };
+  document.addEventListener('touchstart',()=>{ tocando=true; },{passive:true});
+  document.addEventListener('touchend',()=>{ tocando=false; luego(450); },{passive:true});
+  document.addEventListener('touchcancel',()=>{ tocando=false; luego(450); },{passive:true});
+  window.addEventListener('scroll',()=>luego(),{passive:true});
+  document.addEventListener('focusout',()=>luego(350));
+  window.addEventListener('pageshow',()=>luego(100));
+  window.addEventListener('orientationchange',()=>luego(400));
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) luego(150); });
+  if(window.visualViewport) visualViewport.addEventListener('resize',()=>luego());
+})();
 function pushSoportado(){ return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
 function b64aUint8(b){ const p='='.repeat((4-b.length%4)%4); const r=atob((b+p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from([...r].map(c=>c.charCodeAt(0))); }
 async function swReg(){ if(!('serviceWorker' in navigator)) return null; try{ return await navigator.serviceWorker.register('sw.js'); }catch(e){ console.warn(e); return null; } }
@@ -2100,6 +2130,7 @@ function pasosAlta(n){
 function logoGrande(){ const url=S.centro?.logo?.url; return `<div class="hero-logo" aria-hidden="true">${url?`<img src="${esc(url)}" alt="">`:LOGO_FULL}</div>`; }
 function render(){
   const main=$('#main'), tabs=$('#tabs'); pintarMarca();
+  document.documentElement.classList.toggle('en-app', S.status==='ready');
   $('#salir').hidden = S.status!=='ready';
   if(S.status!=='ready'){
     tabs.innerHTML=''; $('#who').textContent=''; pintarNav([],0);
@@ -3422,8 +3453,8 @@ async function guardarCentro(patch, okMsg){
 }
 
 /* ===================== EVENTOS ===================== */
-function after(){ if(S.tab==='asistente' && S.chatBajar){ S.chatBajar=false; window.scrollTo(0,document.documentElement.scrollHeight); } if(S.tab==='panel'){ filtrarListaCli(); if(S.scrollCli){ S.scrollCli=false; document.querySelector('.cli.open')?.scrollIntoView({block:'start', behavior:'smooth'}); } } const d=document.querySelector('.day[aria-current="true"]'); if(d){ const c=d.parentElement; c.scrollLeft=Math.max(0,d.offsetLeft-c.offsetLeft-c.clientWidth/2+d.offsetWidth/2); } }
-function irArriba(){ try{ window.scrollTo({top:0}); }catch{} }
+function after(){ if(S.tab==='asistente' && S.chatBajar){ S.chatBajar=false; { const c=scrollBox(); if(c) c.scrollTop=c.scrollHeight; else window.scrollTo(0,document.documentElement.scrollHeight); } } if(S.tab==='panel'){ filtrarListaCli(); if(S.scrollCli){ S.scrollCli=false; document.querySelector('.cli.open')?.scrollIntoView({block:'start', behavior:'smooth'}); } } const d=document.querySelector('.day[aria-current="true"]'); if(d){ const c=d.parentElement; c.scrollLeft=Math.max(0,d.offsetLeft-c.offsetLeft-c.clientWidth/2+d.offsetWidth/2); } }
+function irArriba(){ try{ const c=scrollBox(); if(c){ c.scrollTop=0; if(window.scrollY) window.scrollTo(0,0); } else window.scrollTo({top:0}); }catch{} }
 document.addEventListener('click', async e=>{
   const t=e.target.closest('button,[data-item]'); if(!t) return;
   if(t.dataset.verpass){ const i=document.getElementById(t.dataset.verpass); const v=i.type==='password'; i.type=v?'text':'password'; t.textContent=v?'Ocultar':'Mostrar'; t.setAttribute('aria-label',v?'Ocultar contraseña':'Mostrar contraseña'); return; }
